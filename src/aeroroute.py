@@ -58,13 +58,13 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
     if len(input_list) == 1:  # single item, what happens if item doesn't exist? uses old nav_data_library method
         #  print('Single item detected, looking up item.')
         logging.debug("Looking up single item: " + input_list[0])
-        found_item = nav_data.combined_dict_entries[input_list[0]]
-        if found_item in nav_data.combined_dict_entries:
+        if input_list[0] not in nav_data.combined_dict_entries:
             logging.info("Single item " + input_list[0] + " not found.")
-            return (input_list[0] + " not found.")
+            return input_list[0] + " not found."
         else:
+            found_item = nav_data.combined_dict_entries[input_list[0]]
             logging.info("Single item " + input_list[0] + " is " + str(found_item))
-            return(found_item)
+            return found_item
 
     if identical_adjacent_string_detector(input_list):  # if true, there were multiple identical adjacent items
         return
