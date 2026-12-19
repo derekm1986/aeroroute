@@ -488,7 +488,8 @@ def manual_waypoint_maker(input_string: str) -> nav_objects.PointInSpace | None:
 
     # also need to allow for 234234N/234234W format
     if "." in input_string:  # decimal format entered
-        coordinates = tuple(input_string.split('/'))
+        latitude, longitude = input_string.split('/')
+        coordinates = nav_objects.Coordinates(latitude, longitude)
     elif "N" or "S" or "E" or "W" in input_string:  # N/S/E/W degrees/minutes format entered
         coordinates = tuple(input_string.split('/'))  # not done - need to finish!
     else:  # bad coordinates entered
