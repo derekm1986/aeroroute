@@ -106,6 +106,9 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
 
     if input_route_obj.contains_airway:  # we need to unpack the airway into only the waypoints we want
         input_route_obj = utils.slice_airways(input_route_obj)
+        if input_route_obj is None:
+            logging.warning("Unable to connect airway(s).  Cannot continue.")
+            return "Unable to connect airway(s).  Cannot continue."
 
     if input_route_obj.contains_airway:  # did not connect airways to points
         logging.warning("Unable to connect airway(s).  Cannot continue." + str(input_list) + str(input_route_obj.elements))

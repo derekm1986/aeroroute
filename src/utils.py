@@ -457,6 +457,11 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
             for waypoint in item.waypoints:
                 full_airway_waypoints.append(waypoint.identifier)
 
+            if (previous_item.identifier not in full_airway_waypoints or
+                    next_item.identifier not in full_airway_waypoints):
+                print("Unable to connect airway(s).  Cannot continue.")
+                return None
+
             if full_airway_waypoints.index(previous_item.identifier) > full_airway_waypoints.index(next_item.identifier):
                 # we need to reverse the airway waypoints
                 item.reverse_waypoints()
