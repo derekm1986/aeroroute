@@ -41,27 +41,25 @@ def list_parser(input_list, nav_library) -> nav_objects.Route | None:
         output = multiple_types_resolver(output)
 
     # is there a None in the route?  Could this be a SID or STAR?
-    for item in output.elements:
+    for index, item in enumerate(output.elements):
          if isinstance(item, str):
-            try:
-                previous_item = output.elements[output.elements.index(item) - 1]
-            except:
-                previous_item = None
-            try:
-                next_item = output.elements[output.elements.index(item) + 1]
-            except:
-                next_item = None
+            previous_item = output.elements[index - 1] if index > 0 else None
+            next_item = (
+                output.elements[index + 1]
+                if index < output.num_elements - 1
+                else None
+            )
 
             if isinstance(previous_item, nav_objects.Airport) and isinstance(next_item, (nav_objects.PointInSpace, 
                                                                                      nav_objects.AmbiguousPoint)):
                 if terminal_procedure_recognizer(item):
-                    output.replace_element(output.elements.index(item), 
+                    output.replace_element(index, 
                                            nav_objects.TerminalProcedure(item, "SID", previous_item.identifier))
     
             elif isinstance(next_item, nav_objects.Airport) and isinstance(previous_item, (nav_objects.PointInSpace, 
                                                                                        nav_objects.AmbiguousPoint)):
                 if terminal_procedure_recognizer(item):
-                    output.replace_element(output.elements.index(item), 
+                    output.replace_element(index, 
                                            nav_objects.TerminalProcedure(item, "STAR", next_item.identifier))
 
     # still a string in the route? then return None
