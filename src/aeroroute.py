@@ -76,6 +76,11 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
         logging.warning("string_parser returned None, back to beginning of loop" + str(input_list))
         return
 
+    # airports cannot be intermediate route elements
+    for item in input_route_obj.elements[1:-1]:
+        if isinstance(item, nav_objects.Airport):
+            return "Airport cannot be an intermediate route element."
+
     if input_route_obj.contains_airway:  # is there an airway in the route?
         # is airway at beginning of route? - not OK
         if isinstance(input_route_obj.first_element, (nav_objects.Airway, nav_objects.AmbiguousAirway)):

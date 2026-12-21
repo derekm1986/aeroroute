@@ -146,7 +146,14 @@ def multiple_types_resolver(input_route: nav_objects.Route) -> nav_objects.Route
     if isinstance(input_route.first_element, nav_objects.NavDictEntry) or isinstance(input_route.last_element, 
                                                                                      nav_objects.NavDictEntry):
         input_route = multiple_types_beginning_end_airway(input_route)
-        input_route = multiples_cleanup(input_route)
+
+    # airports cannot be intermediate route elements
+    for index in range(1, input_route.num_elements - 1):
+        item = input_route.get_element(index)
+        if isinstance(item, nav_objects.NavDictEntry):
+            item.remove_airports()
+
+    input_route = multiples_cleanup(input_route)
 
     # no airway to airway
 
