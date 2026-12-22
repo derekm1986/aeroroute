@@ -268,23 +268,35 @@ def deambiguator_brute(input_route: nav_objects.Route, multiplesmatrix) -> nav_o
             multiplesetelements.append(nav_objects.TBWrapper(input_route.get_element(listposition),
                                                          listposition, True))
 
+        # single ambiguous point between a SID and STAR
+        between_procedures = (
+            input_route.num_elements == 5
+            and multipleset == [2]
+            and isinstance(input_route.get_element(0), nav_objects.Airport)
+            and isinstance(input_route.get_element(1), nav_objects.TerminalProcedure)
+            and isinstance(input_route.get_element(3), nav_objects.TerminalProcedure)
+            and isinstance(input_route.get_element(4), nav_objects.Airport)
+        )
+
         if allareambiguous is False and firstisambiguous is False:
             # add previous waypoint to beginning of multiplesetelements
-            previous_element = input_route.get_element(multipleset[0] - 1)
-            # need to check that it is not an airway or procedure!!!!
+            previous_index = 0 if between_procedures else multipleset[0] - 1
+            previous_element = input_route.get_element(previous_index)
+
             if not isinstance(previous_element, (nav_objects.Airway, nav_objects.AmbiguousAirway, 
                                                  nav_objects.AirwayInRoute, nav_objects.TerminalProcedure)):
 
-                multiplesetelements.insert(0, nav_objects.TBWrapper(previous_element, multipleset[0] - 1))      
+                multiplesetelements.insert(0, nav_objects.TBWrapper(previous_element, previous_index))      
         
         if allareambiguous is False and lastisambiguous is False:
             # add next waypoint to end of multiplesetelements 
-            next_element = input_route.get_element(multipleset[-1] + 1)
-            # need to check that it is not an airway or procedure!!!!
+            next_index = 4 if between_procedures else multipleset[-1] + 1
+            next_element = input_route.get_element(next_index)
+
             if not isinstance(next_element, (nav_objects.Airway, nav_objects.AmbiguousAirway, 
                                              nav_objects.AirwayInRoute, nav_objects.TerminalProcedure)):
 
-                multiplesetelements.append(nav_objects.TBWrapper(next_element, multipleset[-1] + 1))
+                multiplesetelements.append(nav_objects.TBWrapper(next_element, next_index))
         
         elementposition = 0
 
