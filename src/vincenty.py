@@ -1,4 +1,5 @@
 import math
+from functools import lru_cache
 from typing import Tuple
 from nav_objects import Coordinates
 import logging
@@ -10,12 +11,24 @@ def vincenty_indirect(pair: Tuple[Coordinates, Coordinates], heading: bool=False
     :param heading: boolean, if True, returns distance and headings
     :return: distance in nautical miles
     """
-    #  Requires a tuple of two Coordinates objects
+    start, end = pair
+    # Signed zero can change the azimuth, but compares equal in cache keys.
+    if heading is True:
+        return _vincenty_indirect(start.latitude, start.longitude, end.latitude, end.longitude, True)
+    return _cached_distance(start.latitude, start.longitude, end.latitude, end.longitude)
 
-    lat1 = float(pair[0].latitude)
-    lon1 = float(pair[0].longitude)
-    lat2 = float(pair[1].latitude)
-    lon2 = float(pair[1].longitude)
+
+@lru_cache(maxsize=1_000_000)
+def _cached_distance(lat1, lon1, lat2, lon2) -> float:
+    """Share distances across separate objects with the same coordinate values."""
+    return _vincenty_indirect(lat1, lon1, lat2, lon2, False)
+
+
+def _vincenty_indirect(lat1, lon1, lat2, lon2, heading: bool) -> float | Tuple[float, float, float]:
+    lat1 = float(lat1)
+    lon1 = float(lon1)
+    lat2 = float(lat2)
+    lon2 = float(lon2)
 
     if lat1 == lat2 and lon1 == lon2:
         return 0.0
