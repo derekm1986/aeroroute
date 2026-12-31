@@ -6,6 +6,8 @@ import nav_data_library
 import utils
 import nav_objects
 import logging
+import math
+from route_result import RouteItem, RouteResult
 
 logging.basicConfig(
     level=logging.DEBUG,
@@ -17,6 +19,8 @@ logging.basicConfig(
 )
 
 logging.info("Program starting")
+
+NAV_DATA = nav_data_library.NavDataLibrary()
 
 def main() -> None:
     """
@@ -49,9 +53,52 @@ def main() -> None:
         print('Distance in nm:', aeroroute_input(input_string))
         
 
-def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary()):
+def compute_route(route_string: str, nav_data=NAV_DATA) -> RouteResult:
     """
-    The main logic for Aeroroute
+    works out a route without anyone watching, always returns a RouteResult and never raises an error
+    :param route_string: the route, such as "ABI J4 FUZ"
+    :return: RouteResult with the distance and the route that was used, or the error
+    """
+    try:
+        input_list = route_string.upper().split()
+
+        if len(input_list) < 2:
+            return RouteResult(ok=False, error="A route needs at least two items.")
+
+        route = settle_route(input_list, nav_data)
+
+        if isinstance(route, str):  # settle_route returned an error message
+            return RouteResult(ok=False, error=route)
+
+        distance = round(utils.distance_summer(route), 2)
+
+        if math.isnan(distance):
+            return RouteResult(ok=False, error="Unable to compute the distance.")
+
+        return RouteResult(ok=True, distance=distance, route=[describe_element(item) for item in route])
+    except Exception:
+        logging.exception("Unexpected problem with route: " + str(route_string))
+        return RouteResult(ok=False, error="Unexpected problem, see the log.")
+
+
+def describe_element(item) -> RouteItem:
+    """
+    describes a settled route element for a RouteResult
+    """
+    if isinstance(item, nav_objects.AirwayInRoute):
+        return RouteItem(item.identifier, "airway", points=[describe_element(point) for point in item.waypoints])
+
+    if isinstance(item, nav_objects.TerminalProcedure):
+        return RouteItem(item.identifier, item.type_element)
+
+    return RouteItem(item.identifier, "airport" if isinstance(item, nav_objects.Airport) else "point",
+                     float(item.coordinates.latitude), float(item.coordinates.longitude))
+
+
+def aeroroute_input(input_string: str, nav_data=NAV_DATA):
+    """
+    looks up a single item, or gets the distance of a route
+    :return: nav data entry for a single item, distance in nautical miles, or an error message
     """
     input_list = input_string.split()
     
@@ -66,6 +113,19 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
             logging.info("Single item " + input_list[0] + " is " + str(found_item))
             return found_item
 
+    route = settle_route(input_list, nav_data)
+
+    if isinstance(route, str):  # settle_route returned an error message
+        return route
+
+    return round(utils.distance_summer(route), 2)  # round to hundredths of a nm
+
+
+def settle_route(input_list: list[str], nav_data) -> nav_objects.Route | str:
+    """
+    The main logic for Aeroroute, works out what every item in the route is
+    :return: Route object with everything settled, or an error message
+    """
     repeated_item = identical_adjacent_string_detector(input_list)
     if repeated_item:  # there were multiple identical adjacent items
         return f"Multiple adjacent input found with name {repeated_item} - unable to compute."
@@ -125,13 +185,9 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
         logging.warning("Unable to deambiguate point(s).  Cannot continue." + str(input_list) + str(input_route_obj.elements))
         return("Unable to deambiguate point(s).  Cannot continue.")
 
-    sum_distance = utils.distance_summer(input_route_obj)
-
-    sum_distance = round(sum_distance, 2)  # round to hundredths of a nm
-
     # print(input_route_obj.elements) # for debug
 
-    return(sum_distance)
+    return input_route_obj
 
 
 def identical_adjacent_string_detector(input_list: list[str]) -> str | None:

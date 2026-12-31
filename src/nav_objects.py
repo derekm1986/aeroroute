@@ -371,7 +371,14 @@ class TerminalProcedure:
         self._type_element = type_element
         self._associated_airport = associated_airport
 
-    
+    @property
+    def identifier(self):
+        return self._identifier
+
+    @property
+    def type_element(self):
+        return self._type_element
+
     def __str__(self):
         return f"{self._identifier} *** terminal procedure * {self._type_element}"
 
