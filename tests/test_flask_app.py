@@ -1,10 +1,12 @@
-"""Tests for the distance web page."""
+"""Tests for the web pages."""
 import unittest
 from unittest import mock
 
 from tests.nav_fixtures import FakeNavLibrary, aeroroute, path_length, quietly
 
-import flask_app  # type: ignore  # nav_fixtures puts src on the path
+import cdr_handler  # type: ignore  # nav_fixtures puts src on the path
+import flask_app  # type: ignore
+from parsers import cdr_parser  # type: ignore
 
 
 class DistancePageTests(unittest.TestCase):
@@ -37,6 +39,22 @@ class DistancePageTests(unittest.TestCase):
                 page = self.submit(route)
                 self.assertIn(f'<p>{reason}</p>', page)
                 self.assertNotIn('Distance in nm', page)
+
+
+class CdrPageTests(unittest.TestCase):
+    def test_routes_that_fail_are_listed_last(self):
+        nav_data = FakeNavLibrary()
+        routes = {'BAD': 'KAAA NOPE KBBB', 'LONG': 'KAAA ALPHA J1 CHARL KBBB', 'SHORT': 'KAAA KBBB'}
+        cdrs = {cdr_id: cdr_parser.CDR(cdr_id, 'KAAA', 'KBBB', route) for cdr_id, route in routes.items()}
+
+        with mock.patch.object(cdr_handler, 'cdr_dict_maker', return_value=cdrs), \
+                mock.patch.object(cdr_parser, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)):
+            response = quietly(lambda: flask_app.app.test_client().post(
+                '/cdr', data={'departure': 'kaaa', 'arrival': 'kbbb'}))
+
+        self.assertEqual(response.status_code, 200)
+        positions = [response.text.index(text) for text in ('SHORT', 'LONG', 'NOPE not found. BAD')]
+        self.assertEqual(positions, sorted(positions))
 
 
 if __name__ == '__main__':
