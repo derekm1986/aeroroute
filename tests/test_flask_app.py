@@ -6,6 +6,7 @@ from tests.nav_fixtures import FakeNavLibrary, aeroroute, path_length, quietly
 
 import cdr_handler  # type: ignore  # nav_fixtures puts src on the path
 import flask_app  # type: ignore
+import route_map  # type: ignore
 from parsers import cdr_parser  # type: ignore
 
 
@@ -15,7 +16,8 @@ class DistancePageTests(unittest.TestCase):
 
     def submit(self, route):
         nav_data = FakeNavLibrary()
-        with mock.patch.object(flask_app, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)):
+        with mock.patch.object(flask_app, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)), \
+                mock.patch.object(route_map, 'compute_route', lambda text: aeroroute.compute_route(text, nav_data)):
             return quietly(lambda: self.client.post('/distance', data={'route': route}).text)
 
     def test_first_visit_shows_no_result(self):
@@ -41,6 +43,12 @@ class DistancePageTests(unittest.TestCase):
                 self.assertIn(f'<p class="result error">{reason}</p>', page)
                 self.assertNotIn('class="distance"', page)
 
+    def test_map_is_shown_only_with_a_distance(self):
+        self.assertIn('<div id="map">', self.submit('ALPHA CHARL'))
+        for route in ('KAAA NOPE KBBB', 'ALPHA'):
+            with self.subTest(route=route):
+                self.assertNotIn('<div id="map">', self.submit(route))
+
 
 class CdrPageTests(unittest.TestCase):
     def search(self, departure, arrival):
@@ -49,7 +57,8 @@ class CdrPageTests(unittest.TestCase):
         cdrs = {cdr_id: cdr_parser.CDR(cdr_id, 'KAAA', 'KBBB', route) for cdr_id, route in routes.items()}
 
         with mock.patch.object(cdr_handler, 'cdr_dict_maker', return_value=cdrs), \
-                mock.patch.object(cdr_parser, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)):
+                mock.patch.object(cdr_parser, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)), \
+                mock.patch.object(route_map, 'compute_route', lambda text: aeroroute.compute_route(text, nav_data)):
             response = quietly(lambda: flask_app.app.test_client().post(
                 '/cdr', data={'departure': departure, 'arrival': arrival}))
 
@@ -65,6 +74,13 @@ class CdrPageTests(unittest.TestCase):
         page = self.search('kaaa', 'kbbb')
         self.assertIn('value="KAAA"', page)
         self.assertIn('value="KBBB"', page)
+
+    def test_only_routes_that_work_can_be_shown_on_the_map(self):
+        page = self.search('kaaa', 'kbbb')
+        self.assertIn('<div id="map">', page)
+        self.assertIn('<button type="button">SHORT</button>', page)
+        self.assertIn('<button type="button">LONG</button>', page)
+        self.assertNotIn('<button type="button">BAD</button>', page)
 
     def test_no_matches_shows_a_message(self):
         self.assertIn('No CDRs found from KAAA to ZZZZ.', self.search('kaaa', 'zzzz'))
