@@ -98,6 +98,9 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
             # airways touch other airways - not OK
             return "Adjacent airways found.  Unable to compute."
 
+    if input_route_obj.contains_airway:  # settle airways and points that connect to each other
+        input_route_obj = utils.connect_airways(input_route_obj)
+
     if input_route_obj.contains_ambiguous_point:  # try solving with adjacent airways
         logging.info("Ambiguous point(s) detected. Trying to solve using adjacent airways.")
         input_route_obj = utils.deambiguate_points_using_airways(input_route_obj)

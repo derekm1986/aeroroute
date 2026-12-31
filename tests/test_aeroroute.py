@@ -76,9 +76,6 @@ class AmbiguityTests(RouteTestCase):
     def test_same_name_in_two_places_on_an_airway_is_refused(self):
         # picking one would be a guess, and a wrong guess gives a wrong distance
         cases = {
-            'SPLIT W1 CHARL': 'Unable to deambiguate airway(s).  Cannot continue.',
-            'CHARL W1 SPLIT': 'Unable to deambiguate airway(s).  Cannot continue.',
-            'SPLIT W1 SOUTH': 'Unable to deambiguate airway(s).  Cannot continue.',
             'SPLIT L1 CHARL': 'Unable to connect airway(s).  Cannot continue.',
             'CHARL L1 SPLIT': 'Unable to connect airway(s).  Cannot continue.',
             'KAAA SPLIT L1 CHARL KBBB': 'Unable to connect airway(s).  Cannot continue.',
@@ -86,6 +83,34 @@ class AmbiguityTests(RouteTestCase):
         for route, message in cases.items():
             with self.subTest(route=route):
                 self.assertEqual(self.run_route(route), message)
+
+    def test_connection_settles_the_airway_and_both_points(self):
+        cases = {
+            'SPLIT W1 CHARL': ('SPLIT near', 'CHARL'),
+            'CHARL W1 SPLIT': ('CHARL', 'SPLIT near'),
+            'SPLIT W1 SOUTH': ('SPLIT far', 'SOUTH'),
+            'CHARL L1 SPLIT L2 SOUTH': ('CHARL', 'DELTA', 'SPLIT far', 'SOUTH'),  # L2 settles SPLIT for L1
+        }
+        for route, path in cases.items():
+            with self.subTest(route=route):
+                self.assert_path(route, *path)
+
+    def test_name_shared_by_point_and_airway(self):
+        cases = {
+            'ALPHA J9 CHARL': ('ALPHA', 'BRAVO', 'CHARL'),  # connects on both sides
+            'KAAA CHARL J9 ALPHA KBBB': ('KAAA', 'CHARL', 'BRAVO', 'ALPHA', 'KBBB'),
+            'KAAA J9 KBBB': ('KAAA', 'J9', 'KBBB'),  # doesn't connect
+            'J9 CHARL': ('J9', 'CHARL'),
+        }
+        for route, path in cases.items():
+            with self.subTest(route=route):
+                self.assert_path(route, *path)
+
+    def test_name_shared_by_point_and_airway_is_refused_if_one_side_connects(self):
+        # the airway was meant, but the entry or exit is wrong
+        for route in ('ALPHA J9 DELTA', 'DELTA J9 ALPHA', 'KAAA J9 CHARL', 'KAAA ALPHA J9 DELTA KBBB'):
+            with self.subTest(route=route):
+                self.assertEqual(self.run_route(route), 'Unable to connect airway(s).  Cannot continue.')
 
     def test_direction_on_an_airway_with_the_same_name_twice(self):
         # L2 leads into the far SPLIT, the direction along L1 used to be worked out from the near one

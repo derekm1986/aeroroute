@@ -397,6 +397,14 @@ class NavDictEntry:
         # Return True if exactly one entry is present
         return non_none_count == 1
     
+    @property
+    def points_in_space(self):
+        return self._points_in_space
+
+    @property
+    def airways(self):
+        return self._airways
+
     def add_airports(self, airport) -> None:
         self._airports = airport
 

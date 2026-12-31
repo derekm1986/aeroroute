@@ -130,6 +130,98 @@ def distance_summer(input_coordinates) -> float:
 
     return sum_distance
 
+def possible_airways(item) -> list[nav_objects.Airway]:
+    """
+    lists every airway that a route element could be
+    """
+    if isinstance(item, nav_objects.NavDictEntry):
+        item = item.airways
+    if isinstance(item, nav_objects.AmbiguousAirway):
+        return item.possibilities
+    return [item] if isinstance(item, nav_objects.Airway) else []
+
+
+def possible_points(item) -> list[nav_objects.PointInSpace]:
+    """
+    lists every point in space that a route element could be
+    """
+    if isinstance(item, nav_objects.NavDictEntry):
+        item = item.points_in_space
+    if isinstance(item, nav_objects.AmbiguousPoint):
+        return item.possibilities
+    return [item] if isinstance(item, nav_objects.PointInSpace) else []
+
+
+def is_on_airway(point: nav_objects.PointInSpace, airway: nav_objects.Airway) -> bool:
+    """
+    checks if a point is on an airway, by name and coordinates
+    """
+    return any(waypoint.identifier == point.identifier and waypoint.coordinates == point.coordinates
+               for waypoint in airway.waypoints)
+
+
+def touches_airway(input_route: nav_objects.Route, index: int) -> bool:
+    """
+    checks if a point on either side is on an airway that the element at index could be
+    :param input_route: Route object
+    :param index: position of the possible airway in the route, not the first or last element
+    :return: True if at least one side is on the airway
+    """
+    neighbors = (possible_points(input_route.get_element(index - 1)) +
+                 possible_points(input_route.get_element(index + 1)))
+
+    return any(is_on_airway(point, airway)
+               for airway in possible_airways(input_route.get_element(index))
+               for point in neighbors)
+
+
+def find_connections(input_route: nav_objects.Route, index: int) -> list[tuple]:
+    """
+    finds every way that the element at index could be an airway joining the elements on both sides of it
+    :param input_route: Route object
+    :param index: position of the possible airway in the route, not the first or last element
+    :return: list of (previous point, airway, next point)
+    """
+    connections = []
+
+    for airway in possible_airways(input_route.get_element(index)):
+        previous_points = [p for p in possible_points(input_route.get_element(index - 1)) if is_on_airway(p, airway)]
+        next_points = [p for p in possible_points(input_route.get_element(index + 1)) if is_on_airway(p, airway)]
+        connections += [(p, airway, n) for p in previous_points for n in next_points]
+
+    return connections
+
+
+def connect_airways(input_route: nav_objects.Route) -> nav_objects.Route:
+    """
+    settles airways and the points on both sides of them together, using the connection between them
+    leaves them alone if there is no connection, or if there are connections to different places
+    :param input_route: Route object
+    :return: Route object with connected airways and points deambiguated
+    """
+    changed = True
+
+    while changed:  # settling one airway can settle a point for the airway next to it
+        changed = False
+
+        for index in range(1, input_route.num_elements - 1):
+            around = input_route.elements[index - 1:index + 2]
+            if [type(item) for item in around] == [nav_objects.PointInSpace, nav_objects.Airway,
+                                                   nav_objects.PointInSpace]:
+                continue  # already settled
+
+            connections = find_connections(input_route, index)
+
+            if connections and all(previous_point.coordinates == connections[0][0].coordinates and
+                                   next_point.coordinates == connections[0][2].coordinates
+                                   for previous_point, _, next_point in connections):
+                for offset, item in enumerate(connections[0]):
+                    input_route.replace_element(index - 1 + offset, item)
+                changed = True
+
+    return input_route
+
+
 def multiple_types_resolver(input_route: nav_objects.Route) -> nav_objects.Route:
     """
     logic for multiple types lives here, work in progress
@@ -148,6 +240,18 @@ def multiple_types_resolver(input_route: nav_objects.Route) -> nav_objects.Route
             item.remove_airports()
 
     input_route = multiples_cleanup(input_route)
+
+    input_route = connect_airways(input_route)
+
+    # could still be a point or an airway? if either side is on the airway, then the airway was meant
+    # the route is refused later if the other side doesn't connect
+    for index in range(1, input_route.num_elements - 1):
+        item = input_route.get_element(index)
+        if isinstance(item, nav_objects.NavDictEntry) and not item.single_entry:
+            if touches_airway(input_route, index):
+                item.remove_points_in_space()
+            else:
+                item.remove_airways()
 
     # no airway to airway
 

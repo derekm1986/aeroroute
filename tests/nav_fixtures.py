@@ -38,6 +38,7 @@ POSITIONS = {
     'TWIN near': ('40.0', '-98.0'),
     'TWIN on J2': ('45.0', '-98.0'),
     'MIX': ('40.0', '-97.5'),
+    'J9': ('42.0', '-98.0'),
     'PAIR': ('41.0', '-97.5'),
     'SPLIT far': ('-30.0', '150.0'),
     'SPLIT near': ('40.0', '-98.2'),
@@ -98,6 +99,8 @@ class FakeNavLibrary:
             # one airway that goes over both of them, like BNA on A411
             entry('L1', airways=airway('L1', 'SPLIT near', 'CHARL', 'DELTA', 'SPLIT far')),
             entry('L2', airways=airway('L2', 'SOUTH', 'SPLIT far')),
+            # one name shared by a point and an airway, like J4
+            entry('J9', points_in_space=point('J9'), airways=airway('J9', 'ALPHA', 'BRAVO', 'CHARL')),
             # one name shared by an airport and a point
             entry('MIX', airports=nav_objects.Airport('MIX', coordinates('MIX')), points_in_space=point('MIX')),
         ]
