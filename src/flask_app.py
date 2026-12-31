@@ -31,4 +31,4 @@ def cdr():
     return render_template('cdr.html', departure=departure, arrival=arrival, result=result)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
