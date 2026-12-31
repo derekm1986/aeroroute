@@ -101,14 +101,6 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
     if input_route_obj.contains_airway:  # settle airways and points that connect to each other
         input_route_obj = utils.connect_airways(input_route_obj)
 
-    if input_route_obj.contains_ambiguous_point:  # try solving with adjacent airways
-        logging.info("Ambiguous point(s) detected. Trying to solve using adjacent airways.")
-        input_route_obj = utils.deambiguate_points_using_airways(input_route_obj)
-
-    if input_route_obj.contains_ambiguous_airway:  # try solving ambiguousairways with adjacent waypoints, this breaks if bogus airway used
-        logging.info("Ambiguous airway(s) detected. Trying to solve using adjacent waypoints.")
-        input_route_obj = utils.deambiguate_airways_using_points(input_route_obj)
-
     if input_route_obj.contains_ambiguous_airway:  # deambiguating was not sucessful.  unable to compute
         logging.warning("Unable to deambiguate airway(s).  Cannot continue." + str(input_list) + str(input_route_obj.elements))
         return("Unable to deambiguate airway(s).  Cannot continue.")
