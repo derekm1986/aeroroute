@@ -17,12 +17,15 @@ class ListParserTests(unittest.TestCase):
 
     def test_procedure_must_be_next_to_an_airport(self):
         # the first case used to wrap around and treat the last element as the previous one
-        for route in ('ALPHA1 ALPHA KBBB', 'ALPHA BRAVO1 CHARL', 'KAAA ALPHA ALPHA1'):
+        cases = {'ALPHA1 ALPHA KBBB': 'ALPHA1 not found.',
+                 'ALPHA BRAVO1 CHARL': 'BRAVO1 not found.',
+                 'KAAA ALPHA ALPHA1': 'ALPHA1 not found.'}
+        for route, message in cases.items():
             with self.subTest(route=route):
-                self.assertIsNone(self.parse(route))
+                self.assertEqual(self.parse(route), message)
 
     def test_bad_manual_waypoint_is_rejected(self):
-        self.assertIsNone(self.parse('ALPHA FOO/BAR'))
+        self.assertEqual(self.parse('ALPHA FOO/BAR'), 'FOO/BAR not found.')
 
 
 class ManualWaypointTests(unittest.TestCase):

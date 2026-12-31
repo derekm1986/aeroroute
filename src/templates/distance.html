@@ -12,6 +12,10 @@
         <br><br>
         <input type="submit" value="Submit">
     </form>
-    <p>Distance in nm: {{ result }}</p>
+    {% if result is number %}
+      <p>Distance in nm: {{ result }}</p>
+    {% elif result %}
+      <p>{{ result }}</p>
+    {% endif %}
 </body>
 </html>

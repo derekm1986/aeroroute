@@ -75,15 +75,14 @@ class InvalidRouteTests(RouteTestCase):
             'KAAA J1 CHARL': cannot_connect,  # entry point is not on the airway
             'ALPHA J1 KBBB': cannot_connect,  # exit point is not on the airway
             'KAAA V1 CHARL': 'Unable to deambiguate airway(s).  Cannot continue.',
+            'ALPHA J1 J2 DELTA': 'Adjacent airways found.  Unable to compute.',
+            'ALPHA ALPHA': 'Multiple adjacent input found with name ALPHA - unable to compute.',
+            'ALPHA NOPE CHARL': 'NOPE not found.',
+            'ALPHA NOPE FOO/BAR': 'NOPE, FOO/BAR not found.',
         }
         for route, message in cases.items():
             with self.subTest(route=route):
                 self.assertEqual(self.run_route(route), message)
-
-    def test_routes_that_return_none(self):
-        for route in ('ALPHA NOPE CHARL', 'ALPHA ALPHA', 'ALPHA J1 J2 DELTA'):
-            with self.subTest(route=route):
-                self.assertIsNone(self.run_route(route))
 
 
 if __name__ == '__main__':

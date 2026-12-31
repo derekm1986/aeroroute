@@ -5,10 +5,11 @@ import copy
 from vincenty import vincenty_indirect
 
 
-def list_parser(input_list, nav_library) -> nav_objects.Route | None:
+def list_parser(input_list, nav_library) -> nav_objects.Route | str:
     """
     this will work with the new combined dictionary and contains logic to handle dictionary entries
     that contain different types of nav data objects
+    :return: Route object, or an error message if anything was not found
     """
     output = nav_objects.Route()
 
@@ -62,17 +63,12 @@ def list_parser(input_list, nav_library) -> nav_objects.Route | None:
                     output.replace_element(index, 
                                            nav_objects.TerminalProcedure(item, "STAR", next_item.identifier))
 
-    # still a string in the route? then return None
-    failure_flag = False
-
+    # still a string in the route? then return an error message
     # re-write to look for valid objects instead
-    for item in output.elements:
-        if isinstance(item, str):
-            print(item, "not found")
-            failure_flag = True
+    not_found = [item for item in output.elements if isinstance(item, str)]
 
-    if failure_flag:
-        return None
+    if not_found:
+        return ", ".join(not_found) + " not found."
 
     return output
     

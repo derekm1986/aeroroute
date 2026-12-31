@@ -66,15 +66,16 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
             logging.info("Single item " + input_list[0] + " is " + str(found_item))
             return found_item
 
-    if identical_adjacent_string_detector(input_list):  # if true, there were multiple identical adjacent items
-        return
+    repeated_item = identical_adjacent_string_detector(input_list)
+    if repeated_item:  # there were multiple identical adjacent items
+        return f"Multiple adjacent input found with name {repeated_item} - unable to compute."
 
     # no multiple adjacent inputs, pass on to list_parser
     input_route_obj = utils.list_parser(input_list, nav_data)  # changed for testing new NavDictEntry dictionary
 
-    if input_route_obj is None:  # something bad came back from string_parser
-        logging.warning("string_parser returned None, back to beginning of loop" + str(input_list))
-        return
+    if isinstance(input_route_obj, str):  # list_parser returned an error message
+        logging.warning(input_route_obj + " Back to beginning of loop" + str(input_list))
+        return input_route_obj
 
     # airports cannot be intermediate route elements
     for item in input_route_obj.elements[1:-1]:
@@ -95,7 +96,7 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
         # no airways should touch another airway
         if adjacent_airway_detector(input_route_obj):
             # airways touch other airways - not OK
-            return
+            return "Adjacent airways found.  Unable to compute."
 
     if input_route_obj.contains_ambiguous_point:  # try solving with adjacent airways
         logging.info("Ambiguous point(s) detected. Trying to solve using adjacent airways.")
@@ -138,18 +139,17 @@ def aeroroute_input(input_string: str, nav_data=nav_data_library.NavDataLibrary(
     return(sum_distance)
 
 
-def identical_adjacent_string_detector(input_list: list[str]) -> bool:
+def identical_adjacent_string_detector(input_list: list[str]) -> str | None:
     """
     detects if there are multiple adjacent identical strings
     :param input_list: list of strings
-    :return: True if detected, False if not detected
+    :return: the repeated string if detected, None if not detected
     """
     for i in range(len(input_list) - 1):
         if input_list[i] == input_list[i + 1]:
             logging.warning("Multiple adjacent input found with name: " + input_list[i])
-            print('Multiple adjacent input found with name', input_list[i], '- unable to compute.')
-            return True
-    return False
+            return input_list[i]
+    return None
 
 
 def adjacent_airway_detector(input_route_obj: nav_objects.Route) -> bool:
@@ -163,7 +163,6 @@ def adjacent_airway_detector(input_route_obj: nav_objects.Route) -> bool:
                       isinstance(input_route_obj.get_element(i+1), (nav_objects.Airway, nav_objects.AmbiguousAirway)):
             logging.warning("Adjacent airways were found: " + str(input_route_obj.get_element(i)) + " " +
                             str(input_route_obj.get_element(i+1)))
-            print(("Adjacent airways found.  Unable to compute."))
             return True
     return False
 
