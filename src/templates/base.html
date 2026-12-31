@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} - aeroroute</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; color: #1c2733; background: #f4f6f8; }
+    header { background: #17324d; }
+    header div, main { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header div { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    header strong { color: #fff; font-size: 18px; }
+    header a { color: #c9d6e2; text-decoration: none; padding: 14px 0 11px; border-bottom: 3px solid transparent; }
+    header a.current { color: #fff; border-color: #6db3f2; }
+    main { padding-top: 28px; padding-bottom: 40px; }
+    h1 { font-size: 24px; margin: 0 0 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    input, textarea { font: 16px/1.5 Consolas, monospace; text-transform: uppercase; padding: 8px 10px; border: 1px solid #8a99a8; border-radius: 4px; background: #fff; color: inherit; }
+    textarea { width: 100%; min-height: 84px; resize: vertical; display: block; margin-bottom: 12px; }
+    input { width: 130px; }
+    .fields { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    button { font: inherit; font-weight: 600; border-radius: 4px; padding: 8px 20px; border: 1px solid #1769aa; background: #1769aa; color: #fff; cursor: pointer; }
+    button:hover { background: #125486; }
+    .result { margin-top: 24px; }
+    .distance { font-size: 32px; font-weight: 600; margin: 24px 0 0; }
+    .error { color: #a3261b; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid #dde3e9; }
+    th { font-size: 14px; color: #52616f; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .code { font-family: Consolas, monospace; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header><div>
+    <strong>aeroroute</strong>
+    <a href="/distance" {% if request.path == '/distance' %}class="current"{% endif %}>Distance</a>
+    <a href="/cdr" {% if request.path == '/cdr' %}class="current"{% endif %}>CDR search</a>
+  </div></header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
