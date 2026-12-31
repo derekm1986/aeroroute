@@ -1,5 +1,7 @@
 """Tests for compute_route, which gives the same kind of answer for every route string."""
+import contextlib
 import dataclasses
+import io
 import json
 import unittest
 from unittest import mock
@@ -46,6 +48,13 @@ class ComputeRouteTests(unittest.TestCase):
         with mock.patch.object(aeroroute.utils, 'list_parser', side_effect=RuntimeError('boom')):
             self.assert_error(self.compute('KAAA KBBB'), 'Unexpected problem, see the log.')
         self.assert_error(self.compute(None), 'Unexpected problem, see the log.')
+
+    def test_nothing_is_printed(self):
+        # nobody reads the console when this runs in the background
+        for route in ('KAAA J9 KBBB', 'KAAA J1 CHARL', 'ALPHA J9 DELTA', 'KAAA NOPE KBBB', 'ALPHA ALPHA', 'ALPHA J1 J2 DELTA'):
+            with self.subTest(route=route), contextlib.redirect_stdout(io.StringIO()) as output:
+                aeroroute.compute_route(route, FakeNavLibrary())
+                self.assertEqual(output.getvalue(), '')
 
     def test_result_can_be_turned_into_json(self):
         data = json.loads(json.dumps(dataclasses.asdict(self.compute('ALPHA J1 CHARL'))))

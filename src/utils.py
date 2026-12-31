@@ -257,14 +257,10 @@ def multiple_types_resolver(input_route: nav_objects.Route) -> nav_objects.Route
 
     # favor airports over points in space in first or last positions
 
-    if input_route.num_elements > 2:
-        # airways are possible with this length of route
-        print("airways are possible!")
+    # am I touching an airway?  must be a point in space!
 
-        # am I touching an airway?  must be a point in space!
+    # am I touching an airport?  can't be an airway!
 
-        # am I touching an airport?  can't be an airway!
-    
     for item in input_route.elements:
         if isinstance(item, nav_objects.NavDictEntry):
             #  print("Multiple items found in following entry: ", item)
@@ -477,7 +473,7 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
                     isinstance(next_item, nav_objects.AmbiguousPoint) or
                     previous_item.identifier not in full_airway_waypoints or
                     next_item.identifier not in full_airway_waypoints):
-                print("Unable to connect airway(s).  Cannot continue.")
+                logging.warning("Unable to connect airway " + item.identifier)
                 return None
 
             start_position = None  # where is previous position in item.waypoints?
@@ -490,7 +486,7 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
                     end_position = item.waypoints.index(waypoint)
 
             if start_position is None or end_position is None:
-                print("Unable to connect airway(s).  Cannot continue.")
+                logging.warning("Unable to connect airway " + item.identifier)
                 return
 
             # are we in the right order or do we need to reverse?
