@@ -5,6 +5,7 @@ from nav_objects import Airway
 from nav_objects import PointInSpace
 from nav_objects import AmbiguousAirway
 from nav_objects import Coordinates
+from paths import AIRAC_FOLDER
 
 
 def airway_lat_long_maker(input_string) -> str:
@@ -41,7 +42,7 @@ def airway_lat_long_maker(input_string) -> str:
 
 def airway_dict_maker():
 
-    with open("data/AIRAC/ATS.txt", "r") as ats_file:
+    with open(AIRAC_FOLDER / "ATS.txt", "r") as ats_file:
         contents = ats_file.read()
 
     airway_dict = {}

@@ -4,10 +4,11 @@
 from nav_objects import PointInSpace
 from nav_objects import AmbiguousPoint
 from nav_objects import Coordinates
+from paths import AIRAC_FOLDER
 
 def navaid_dict_maker():
     
-    with open ("data/AIRAC/Navaids.txt", "r") as navaid_file:
+    with open(AIRAC_FOLDER / "Navaids.txt", "r") as navaid_file:
         lines = navaid_file.readlines()
 
     navaid_dict = {}

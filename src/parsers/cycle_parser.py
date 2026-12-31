@@ -5,6 +5,8 @@ import json
 from dataclasses import dataclass
 from datetime import date
 
+from paths import AIRAC_FOLDER
+
 
 @dataclass(frozen=True)
 class Cycle:
@@ -22,7 +24,7 @@ class Cycle:
 
 def cycle_maker() -> Cycle:
 
-    with open("data/AIRAC/cycle.json", "r", encoding="utf-8") as cycle_file:
+    with open(AIRAC_FOLDER / "cycle.json", "r", encoding="utf-8") as cycle_file:
         contents = json.load(cycle_file)
 
     valid_from, valid_to = contents["validityPeriod"].split("/")  # 2026-11-26/2026-12-23

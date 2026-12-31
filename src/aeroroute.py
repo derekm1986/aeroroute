@@ -7,13 +7,14 @@ import utils
 import nav_objects
 import logging
 import math
+from paths import PROJECT_FOLDER
 from route_result import RouteItem, RouteResult
 
 logging.basicConfig(
     level=logging.DEBUG,
     format="%(asctime)s (%(levelname)s): %(message)s (Line: %(lineno)d [%(filename)s])",
     datefmt='%Y-%m-%d %I:%M:%S %p',
-    filename='aeroroute.log',
+    filename=PROJECT_FOLDER / 'aeroroute.log',
     encoding='utf-8',
     filemode='w'
 )
