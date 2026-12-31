@@ -501,6 +501,20 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
     return input_route
 
 
+def degrees_minutes_to_decimal(degrees: str, minutes: str, hemisphere: str) -> str:
+    """
+    converts degrees and minutes to decimal degrees, S and W are negative
+    :param degrees: whole degrees
+    :param minutes: whole minutes
+    :param hemisphere: N, S, E or W
+    :return: decimal degrees as a string, which is how Coordinates stores them
+    """
+    decimal = int(degrees) + int(minutes) / 60
+    if hemisphere in "SW":
+        decimal = -decimal
+    return str(decimal)
+
+
 def manual_waypoint_maker(input_string: str) -> nav_objects.PointInSpace | None:
     """
     turns user-inputted lat/long into usable manual waypoint
@@ -509,17 +523,25 @@ def manual_waypoint_maker(input_string: str) -> nav_objects.PointInSpace | None:
     """
 
     # also need to allow for 234234N/234234W format
-    if "." in input_string:  # decimal format entered
-        latitude, longitude = input_string.split('/')
-        coordinates = nav_objects.Coordinates(latitude, longitude)
-    elif "N" or "S" or "E" or "W" in input_string:  # N/S/E/W degrees/minutes format entered
-        coordinates = tuple(input_string.split('/'))  # not done - need to finish!
+    number = r"([+-]?(?:\d+\.?\d*|\.\d+))"
+    decimal = re.fullmatch(number + "/" + number, input_string)
+    degrees_minutes = re.fullmatch(r"(\d{2})([0-5]\d)([NS])/(\d{3})([0-5]\d)([EW])", input_string)
+
+    if decimal:  # decimal format entered, 20.000000/-123.000000
+        latitude, longitude = decimal.groups()
+    elif degrees_minutes:  # degrees/minutes format entered, 5029N/05120W
+        parts = degrees_minutes.groups()
+        latitude = degrees_minutes_to_decimal(*parts[:3])
+        longitude = degrees_minutes_to_decimal(*parts[3:])
     else:  # bad coordinates entered
         return None
-    # assert that it's valid?  maybe that's handled in new coordinates object?
-    manual_waypoint = nav_objects.PointInSpace(input_string, coordinates, 'manual waypoint')
 
-    return manual_waypoint
+    try:
+        coordinates = nav_objects.Coordinates(latitude, longitude)
+    except TypeError:  # latitude or longitude out of range
+        return None
+
+    return nav_objects.PointInSpace(input_string, coordinates, 'manual waypoint')
 
 
 def terminal_procedure_recognizer(input_string: str) -> bool:
