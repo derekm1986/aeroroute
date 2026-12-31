@@ -87,6 +87,10 @@ class AmbiguityTests(RouteTestCase):
             with self.subTest(route=route):
                 self.assertEqual(self.run_route(route), message)
 
+    def test_direction_on_an_airway_with_the_same_name_twice(self):
+        # L2 leads into the far SPLIT, the direction along L1 used to be worked out from the near one
+        self.assert_path('SOUTH L2 SPLIT L1 CHARL', 'SOUTH', 'SPLIT far', 'DELTA', 'CHARL')
+
     def test_ambiguous_airway_uses_neighboring_points(self):
         self.assert_path('ALPHA V1 CHARL', 'ALPHA', 'BRAVO', 'CHARL')
 

@@ -464,8 +464,6 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
             previous_item = input_route.elements[previous_index]
             next_item = input_route.elements[next_index]
 
-            # are we in the right order or do we need to reverse?
-
             full_airway_waypoints = []
 
             for waypoint in item.waypoints:
@@ -477,10 +475,6 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
                     next_item.identifier not in full_airway_waypoints):
                 print("Unable to connect airway(s).  Cannot continue.")
                 return None
-
-            if full_airway_waypoints.index(previous_item.identifier) > full_airway_waypoints.index(next_item.identifier):
-                # we need to reverse the airway waypoints
-                item.reverse_waypoints()
 
             start_position = None  # where is previous position in item.waypoints?
             end_position = None  # where is next position in item.waypoints?
@@ -494,7 +488,14 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
             if start_position is None or end_position is None:
                 print("Unable to connect airway(s).  Cannot continue.")
                 return
-            
+
+            # are we in the right order or do we need to reverse?
+            if start_position > end_position:
+                item.reverse_waypoints()
+                last_position = len(item.waypoints) - 1
+                start_position = last_position - start_position
+                end_position = last_position - end_position
+
             input_route.replace_element(current_index, item.get_segment(start_position + 1, end_position))
 
     return input_route

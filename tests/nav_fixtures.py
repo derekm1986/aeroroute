@@ -90,13 +90,14 @@ class FakeNavLibrary:
             entry('J3', airways=airway('J3', 'ALPHA', 'PAIR', 'DELTA')),
             # same point name and same airway name, in two different parts of the world
             entry('SPLIT', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
-                                                     point('SPLIT far', ['W1', 'L1']),
+                                                     point('SPLIT far', ['W1', 'L1', 'L2']),
                                                      point('SPLIT near', ['W1', 'L1']))),
             entry('W1', airways=ambiguous(nav_objects.AmbiguousAirway,
                                           airway('W1', 'SPLIT far', 'SOUTH'),
                                           airway('W1', 'SPLIT near', 'CHARL'))),
             # one airway that goes over both of them, like BNA on A411
-            entry('L1', airways=airway('L1', 'SPLIT near', 'CHARL', 'SPLIT far')),
+            entry('L1', airways=airway('L1', 'SPLIT near', 'CHARL', 'DELTA', 'SPLIT far')),
+            entry('L2', airways=airway('L2', 'SOUTH', 'SPLIT far')),
             # one name shared by an airport and a point
             entry('MIX', airports=nav_objects.Airport('MIX', coordinates('MIX')), points_in_space=point('MIX')),
         ]
