@@ -1,18 +1,18 @@
 # This file parses the vasFMC format Navaids.txt file
 # Navaids.txt file must be in AIRAC directory
 
-from objects import PointInSpace
-from objects import AmbiguousPoint
-
-from objects import Coordinates
+from nav_objects import PointInSpace
+from nav_objects import AmbiguousPoint
+from nav_objects import Coordinates
 
 def navaid_dict_maker():
-
-    navaid_file = open("AIRAC/Navaids.txt")
+    
+    with open ("data/AIRAC/Navaids.txt", "r") as navaid_file:
+        lines = navaid_file.readlines()
 
     navaid_dict = {}
 
-    for line in navaid_file:
+    for line in lines:
         currentline = line.rstrip().split("|")
         navaidid = currentline[0]
         navaidname = currentline[1]
@@ -24,12 +24,12 @@ def navaid_dict_maker():
         if navaidlat.startswith("-"):
             navaidlatisnegative = True
             navaidlat = navaidlat[1:]
-          
+        
         if len(navaidlat) < 7:
             navaidlat = "0" * (7 - len(navaidlat)) + navaidlat
-           
+        
         navaidlatwithdecimal = navaidlat[:-6] + "." + navaidlat[-6:]  # 6 decimal places
-           
+        
         if navaidlatisnegative is True:
             navaidlatwithdecimal = "-" + navaidlatwithdecimal
             
@@ -59,7 +59,5 @@ def navaid_dict_maker():
                 navaid_dict[navaidid].add_possibility(navaidobj)
         else:
             navaid_dict[navaidid] = navaidobj
-
-    navaid_file.close()
 
     return navaid_dict

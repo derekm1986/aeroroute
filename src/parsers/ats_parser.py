@@ -1,10 +1,10 @@
 # This file parses the vasFMC format ATS.txt file
 # ATS.txt file must be in AIRAC directory
 
-from objects import Airway
-from objects import PointInSpace
-from objects import AmbiguousAirway
-from objects import Coordinates
+from nav_objects import Airway
+from nav_objects import PointInSpace
+from nav_objects import AmbiguousAirway
+from nav_objects import Coordinates
 
 
 def airway_lat_long_maker(input_string) -> str:
@@ -41,11 +41,10 @@ def airway_lat_long_maker(input_string) -> str:
 
 def airway_dict_maker():
 
-    ats_file = open("AIRAC/ATS.txt")
+    with open("data/AIRAC/ATS.txt", "r") as ats_file:
+        contents = ats_file.read()
 
     airway_dict = {}
-
-    contents = ats_file.read()
 
     paragraphs = contents.split("\n\n")  # each paragraph should be an airway
 
@@ -90,21 +89,6 @@ def airway_dict_maker():
                 firstwaypoint = [firstid, firstlat, firstlong]
                 secondwaypoint = [secondid, secondlat, secondlong]
 
-                #for debug, has to do with crossing equator/prime meridian
-                if firstlat == '.':
-                    print("bogus value for waypoint", firstwaypoint)
-
-                if firstlong == '.':
-                    print("bogus value for waypoint", firstwaypoint)
-
-                if secondlat == '.':
-                    print("bogus value for waypoint", secondwaypoint)
-
-                if secondlong == '.':
-                    print("bogus value for waypoint", secondwaypoint)
-
-                # this is asking if an object is already in the list.  comparing an object to an object is bad news.
-
                 if firstwaypoint not in simpleairwaylist:
                     airwaylist.append(PointInSpace(firstwaypoint[0], Coordinates(firstwaypoint[1], firstwaypoint[2]),
                                                    'airwaywaypoint'))
@@ -125,7 +109,5 @@ def airway_dict_maker():
                 airway_dict[route_id].add_possibility(currentairway)
         else:
             airway_dict[route_id] = currentairway
-
-    ats_file.close()
 
     return airway_dict

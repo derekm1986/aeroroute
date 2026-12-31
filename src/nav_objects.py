@@ -24,7 +24,7 @@ class PointInSpace(Location):
     def __init__(self, identifier, coordinates, type_element, element_name=None):
         super().__init__(identifier, coordinates, type_element)
         self._element_name = element_name
-        self._available_airways = []
+        self._available_airways = []  # should I make this a set instead?
         self._on_airway = None
 
     @property
@@ -46,9 +46,6 @@ class PointInSpace(Location):
 
         return_string += f" * coordinates: {self._coordinates}"
 
-        if self._available_airways:
-            return_string += f" * available airways: {self._available_airways}"
-
         return return_string
 
     def __repr__(self):
@@ -58,9 +55,6 @@ class PointInSpace(Location):
             return_string += f" * {self._element_name}"
 
         return_string += f" * coordinates: {self._coordinates}"
-
-        if self._available_airways:
-            return_string += f" * available airways: {self._available_airways}"
 
         return return_string
 
@@ -82,7 +76,7 @@ class Airport(Location):
         return f"{self._identifier} *** airport * {self._element_name} * coordinates: {self._coordinates}"
 
 
-class AmbiguousPoint:
+class AmbiguousPoint:  # rename to PointDictEntry?
 
     def __init__(self, identifier, initial_possibility):
         self._identifier = identifier
@@ -97,7 +91,6 @@ class AmbiguousPoint:
             self._possibilities.extend(possibility)
         else:
             self._possibilities.append(possibility)
-        # should this be .extend instead of append in case I get passed a list?
         
     @property
     def num_possibilities(self) -> int:
@@ -160,6 +153,7 @@ class Route:
 
     def __init__(self):
         self._elements = []
+        self._resolved = False
 
     def add_element(self, element) -> None:
         # put smarts here to protect from:
@@ -205,6 +199,13 @@ class Route:
                 return True
         return False
     
+    @property
+    def contains_nav_dict_entry(self) -> bool:
+        for element in self._elements:
+            if isinstance(element, NavDictEntry):
+                return True
+        return False
+    
     def get_possibility(self, position: int, possibility_number: int) -> PointInSpace:
         # must be AmbiguousPoint at position
         return self._elements[position].get_possibility(possibility_number)
@@ -212,13 +213,18 @@ class Route:
     def replace_element(self, position: int, new_element) -> None:
         self._elements[position] = new_element
 
-    #def get_possibilities(self, position: int): # not sure if I need this
-    #    # must be AmbiguousPoint at position
-    #    return self._elements[position].get_possibilities()
-
     def deambiguate(self, position: int, possibility_number: int) -> None:
         # must be AmbiguousPoint at position
         self._elements[position] = self._elements[position].get_possibility(possibility_number)
+
+    def delete_element_from_list(self, position: int, index: int) -> None:
+        """
+        Deletes an item from a list at the specified position in self._elements.
+        :param position: Position of the list in self._elements.
+        :param index: Index of the item to delete from the list.
+        :return: None
+        """
+        del self._elements[position][index]
 
     @property
     def elements(self):
@@ -358,17 +364,86 @@ class AirwayInRoute:
     def __repr__(self):
         return f"{self._identifier} airway-in-route with {len(self._waypoints)} points:\n{self._waypoints}"
 
+
 class TerminalProcedure:
     def __init__(self, identifier, type_element, associated_airport):
         self._identifier = identifier
         self._type_element = type_element
         self._associated_airport = associated_airport
 
-    
+    @property
+    def identifier(self):
+        return self._identifier
+
+    @property
+    def type_element(self):
+        return self._type_element
+
     def __str__(self):
         return f"{self._identifier} *** terminal procedure * {self._type_element}"
 
     def __repr__(self):
         return f"{self._identifier} *** terminal procedure * {self._type_element}"
+
+
+class NavDictEntry:
+    """
+    This class is used to store a single entry in the nav_data_library dictionary.
+    May include elements of multiple types.
+    """
+    def __init__(self, identifier, airports=None, points_in_space=None, airways=None):
+        self._identifier = identifier
+        self._airports = airports
+        self._points_in_space = points_in_space
+        self._airways = airways
+
+    @property
+    def single_entry(self) -> bool:
+        # Count the number of non-None attributes
+        non_none_count = sum(attr is not None for attr in [self._airports, self._points_in_space, self._airways])
+        # Return True if exactly one entry is present
+        return non_none_count == 1
     
+    @property
+    def points_in_space(self):
+        return self._points_in_space
+
+    @property
+    def airways(self):
+        return self._airways
+
+    def add_airports(self, airport) -> None:
+        self._airports = airport
+
+    def add_points_in_space(self, point_in_space) -> None:
+        self._points_in_space = point_in_space
+
+    def add_airways(self, airway) -> None:
+        self._airways = airway
+
+    def remove_airports(self) -> None:
+        self._airports = None
+
+    def remove_points_in_space(self) -> None:
+        self._points_in_space = None
+
+    def remove_airways(self) -> None:
+        self._airways = None
+
+    @property
+    def get_single(self):
+        """
+        Returns a single entry from the NavDictEntry.
+        Coded to return an airway first partially to fix the J4 issue.
+        This may not be the best implementation for the long term.
+        """
+        if self._airways is not None:
+            return self._airways
+        elif self ._airports is not None:
+            return self._airports
+        elif self._points_in_space is not None:
+            return self._points_in_space
+
+    def __repr__(self):
+        return self._identifier + ' ' + str(self._airports) + ' ' + str(self._points_in_space) + ' ' + str(self._airways)
     
