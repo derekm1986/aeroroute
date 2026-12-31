@@ -48,7 +48,44 @@ class AmbiguityTests(RouteTestCase):
         self.assert_path('CHARL DUP', 'CHARL', 'DUP near')
 
     def test_airway_chooses_point_even_if_farther(self):
-        self.assert_path('ALPHA J2 TWIN', 'ALPHA', 'TWIN on J2')
+        cases = {
+            'TWIN J2 DELTA': ('TWIN on J2', 'DELTA'),  # first in the route
+            'ALPHA J2 TWIN': ('ALPHA', 'TWIN on J2'),  # last in the route
+            'ALPHA J2 TWIN KBBB': ('ALPHA', 'TWIN on J2', 'KBBB'),  # airway before it
+            'KAAA TWIN J2 DELTA': ('KAAA', 'TWIN on J2', 'DELTA'),  # airway after it
+            'ALPHA J2 TWIN J2 DELTA': ('ALPHA', 'TWIN on J2', 'DELTA'),  # airway on both sides
+        }
+        for route, path in cases.items():
+            with self.subTest(route=route):
+                self.assert_path(route, *path)
+
+    def test_two_nav_aids_at_the_same_spot_on_an_airway(self):
+        # used to crash, because both nav aids matched the airway
+        cases = {
+            'PAIR J3 DELTA': ('PAIR', 'DELTA'),
+            'ALPHA J3 PAIR': ('ALPHA', 'PAIR'),
+            'ALPHA J3 PAIR KBBB': ('ALPHA', 'PAIR', 'KBBB'),
+            'KAAA PAIR J3 DELTA': ('KAAA', 'PAIR', 'DELTA'),
+            'ALPHA J3 PAIR J3 DELTA': ('ALPHA', 'PAIR', 'DELTA'),
+            'ALPHA J3 DELTA': ('ALPHA', 'PAIR', 'DELTA'),  # not named in the route
+        }
+        for route, path in cases.items():
+            with self.subTest(route=route):
+                self.assert_path(route, *path)
+
+    def test_same_name_in_two_places_on_an_airway_is_refused(self):
+        # picking one would be a guess, and a wrong guess gives a wrong distance
+        cases = {
+            'SPLIT W1 CHARL': 'Unable to deambiguate airway(s).  Cannot continue.',
+            'CHARL W1 SPLIT': 'Unable to deambiguate airway(s).  Cannot continue.',
+            'SPLIT W1 SOUTH': 'Unable to deambiguate airway(s).  Cannot continue.',
+            'SPLIT L1 CHARL': 'Unable to connect airway(s).  Cannot continue.',
+            'CHARL L1 SPLIT': 'Unable to connect airway(s).  Cannot continue.',
+            'KAAA SPLIT L1 CHARL KBBB': 'Unable to connect airway(s).  Cannot continue.',
+        }
+        for route, message in cases.items():
+            with self.subTest(route=route):
+                self.assertEqual(self.run_route(route), message)
 
     def test_ambiguous_airway_uses_neighboring_points(self):
         self.assert_path('ALPHA V1 CHARL', 'ALPHA', 'BRAVO', 'CHARL')

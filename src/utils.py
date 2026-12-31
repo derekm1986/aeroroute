@@ -349,44 +349,45 @@ def deambiguator_brute(input_route: nav_objects.Route, multiplesmatrix) -> nav_o
     return input_route
 
 
+def choose_point_on_airway(input_route: nav_objects.Route, point_index: int, airway_index: int) -> None:
+    """
+    picks the possibility of an ambiguous point that is on the airway
+    does nothing if there isn't one, or if there are several in different places
+    :param input_route: Route object
+    :param point_index: position of the AmbiguousPoint in the route
+    :param airway_index: position of the airway in the route
+    :return: None
+    """
+    airway_name = input_route.get_element(airway_index).identifier
+    possibilities = input_route.get_element(point_index).possibilities
+    matches = [index for index, possibility in enumerate(possibilities)
+               if airway_name in possibility.available_airways]
+
+    # an NDB and DME can be listed separately at the same spot, either one is fine
+    # but don't guess between different places
+    if matches and all(possibilities[index].coordinates == possibilities[matches[0]].coordinates
+                       for index in matches):
+        input_route.deambiguate(point_index, matches[0])
+
+
 def deambiguate_points_using_airways(input_route: nav_objects.Route) -> nav_objects.Route:
     """
     use adjacent airways to solve ambiguous points
     :param input_route: Route object
     :return: Route object with points deambiguated using airways
     """
-    for item in input_route.elements:
+    airway_types = (nav_objects.Airway, nav_objects.AmbiguousAirway)
+    last_index = input_route.num_elements - 1
+
+    for index, item in enumerate(input_route.elements):
         if isinstance(item, nav_objects.AmbiguousPoint):
-            if input_route.elements.index(item) == 0:  # starts with AmbiguousPoint
-                if isinstance(input_route.elements[1], (nav_objects.Airway, nav_objects.AmbiguousAirway)):
-                    # first element was ambiguous and was followed by an airway
-                    for waypoint in item.possibilities:
-                        for airway in waypoint.available_airways:
-                            if airway == input_route.elements[1].identifier:
-                                input_route.deambiguate(0, item.possibilities.index(waypoint))
-            elif input_route.elements.index(item) == (len(input_route.elements)-1):
-                if isinstance(input_route.elements[-2], (nav_objects.Airway, nav_objects.AmbiguousAirway)):
-                    # last element was ambiguous and was preceded by an airway!
-                    for waypoint in item.possibilities:
-                        for airway in waypoint.available_airways:
-                            if airway == input_route.elements[-2].identifier:
-                                input_route.deambiguate(input_route.num_elements-1, item.possibilities.index(waypoint))
-            else:
-                current_index = input_route.elements.index(item)
-                previous_index = input_route.elements.index(item) - 1
-                next_index = input_route.elements.index(item) + 1
-                if isinstance(input_route.elements[previous_index], (nav_objects.Airway, nav_objects.AmbiguousAirway)):
-                    # previous element was ambiguous and was followed by an airway
-                    for waypoint in item.possibilities:
-                        for airway in waypoint.available_airways:
-                            if airway == input_route.elements[previous_index].identifier:
-                                input_route.deambiguate(current_index, item.possibilities.index(waypoint))
-                elif isinstance(input_route.elements[next_index], (nav_objects.Airway, nav_objects.AmbiguousAirway)):
-                    # next element was ambiguous and was preceded by an airway
-                    for waypoint in item.possibilities:
-                        for airway in waypoint.available_airways:
-                            if airway == input_route.elements[next_index].identifier:
-                                input_route.deambiguate(current_index, item.possibilities.index(waypoint))
+            if index > 0 and isinstance(input_route.get_element(index - 1), airway_types):
+                # airway is before the point
+                choose_point_on_airway(input_route, index, index - 1)
+            elif index < last_index and isinstance(input_route.get_element(index + 1), airway_types):
+                # airway is after the point
+                choose_point_on_airway(input_route, index, index + 1)
+
     return input_route
 
 
@@ -470,7 +471,9 @@ def slice_airways(input_route: nav_objects.Route) -> nav_objects.Route | None:
             for waypoint in item.waypoints:
                 full_airway_waypoints.append(waypoint.identifier)
 
-            if (previous_item.identifier not in full_airway_waypoints or
+            if (isinstance(previous_item, nav_objects.AmbiguousPoint) or
+                    isinstance(next_item, nav_objects.AmbiguousPoint) or
+                    previous_item.identifier not in full_airway_waypoints or
                     next_item.identifier not in full_airway_waypoints):
                 print("Unable to connect airway(s).  Cannot continue.")
                 return None

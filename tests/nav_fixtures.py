@@ -38,6 +38,10 @@ POSITIONS = {
     'TWIN near': ('40.0', '-98.0'),
     'TWIN on J2': ('45.0', '-98.0'),
     'MIX': ('40.0', '-97.5'),
+    'PAIR': ('41.0', '-97.5'),
+    'SPLIT far': ('-30.0', '150.0'),
+    'SPLIT near': ('40.0', '-98.2'),
+    'SOUTH': ('-31.0', '151.0'),
 }
 
 
@@ -68,7 +72,7 @@ class FakeNavLibrary:
     def __init__(self):
         entry = nav_objects.NavDictEntry
         entries = [entry(name, airports=nav_objects.Airport(name, coordinates(name))) for name in ('KAAA', 'KBBB')]
-        entries += [entry(name, points_in_space=point(name)) for name in ('ALPHA', 'BRAVO', 'CHARL', 'DELTA')]
+        entries += [entry(name, points_in_space=point(name)) for name in ('ALPHA', 'BRAVO', 'CHARL', 'DELTA', 'SOUTH')]
         entries += [
             entry('J1', airways=airway('J1', 'ALPHA', 'BRAVO', 'CHARL', 'DELTA')),
             entry('J2', airways=airway('J2', 'ALPHA', 'TWIN on J2', 'DELTA')),
@@ -80,6 +84,19 @@ class FakeNavLibrary:
             entry('DUP', points_in_space=ambiguous(nav_objects.AmbiguousPoint, point('DUP far'), point('DUP near'))),
             entry('TWIN', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
                                                     point('TWIN near'), point('TWIN on J2', ['J2']))),
+            # two nav aids listed at the same spot, both on J3, like the NDB and DME at EHM
+            entry('PAIR', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
+                                                    point('PAIR', ['J3']), point('PAIR', ['J3']))),
+            entry('J3', airways=airway('J3', 'ALPHA', 'PAIR', 'DELTA')),
+            # same point name and same airway name, in two different parts of the world
+            entry('SPLIT', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
+                                                     point('SPLIT far', ['W1', 'L1']),
+                                                     point('SPLIT near', ['W1', 'L1']))),
+            entry('W1', airways=ambiguous(nav_objects.AmbiguousAirway,
+                                          airway('W1', 'SPLIT far', 'SOUTH'),
+                                          airway('W1', 'SPLIT near', 'CHARL'))),
+            # one airway that goes over both of them, like BNA on A411
+            entry('L1', airways=airway('L1', 'SPLIT near', 'CHARL', 'SPLIT far')),
             # one name shared by an airport and a point
             entry('MIX', airports=nav_objects.Airport('MIX', coordinates('MIX')), points_in_space=point('MIX')),
         ]
