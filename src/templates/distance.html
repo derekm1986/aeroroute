@@ -1,21 +1,19 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Distance</title>
-</head>
-<body>
-    <h1>Distance Tool</h1>
-    <form method="POST">
-        <label for="route">Route:</label>
-        <br><br>
-        <textarea name="route" style="width: 400px; height: 50px;" spellcheck="false">{{ route if route else '' }}</textarea>
-        <br><br>
-        <input type="submit" value="Submit">
-    </form>
-    {% if result is number %}
-      <p>Distance in nm: {{ result }}</p>
-    {% elif result %}
-      <p>{{ result }}</p>
-    {% endif %}
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Distance{% endblock %}
+{% block content %}
+  <h1>Route distance</h1>
+  <form method="POST">
+    <label for="route">Route</label>
+    <textarea id="route" name="route" spellcheck="false" required autofocus>{{ route if route else '' }}</textarea>
+    <button>Get distance</button>
+  </form>
+  {% if result is number %}
+    <p class="distance">{{ '{:,.2f}'.format(result) }} nm</p>
+    {% if points %}<div id="map"></div>
+    <script>createRouteMap('map', '{{ url_for('static', filename='world.json') }}')({{ points | tojson }});</script>{% endif %}
+  {% elif result is string %}
+    <p class="result error">{{ result }}</p>
+  {% elif result %}
+    <p class="result">{{ result }}</p>
+  {% endif %}
+{% endblock %}

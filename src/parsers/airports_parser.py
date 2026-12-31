@@ -5,11 +5,12 @@
 
 from nav_objects import Airport
 from nav_objects import Coordinates
+from paths import AIRAC_FOLDER
 
 
 def airport_dict_maker():
 
-    with open ("data/AIRAC/Airports.txt", "r") as airport_file:
+    with open(AIRAC_FOLDER / "Airports.txt", "r") as airport_file:
         lines = airport_file.readlines()
 
     airport_dict = {}

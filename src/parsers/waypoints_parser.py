@@ -4,11 +4,12 @@
 from nav_objects import PointInSpace
 from nav_objects import AmbiguousPoint
 from nav_objects import Coordinates
+from paths import AIRAC_FOLDER
 
 
 def waypoint_dict_maker():
 
-    with open ("data/AIRAC/Waypoints.txt", "r") as waypoint_file:
+    with open(AIRAC_FOLDER / "Waypoints.txt", "r") as waypoint_file:
         lines = waypoint_file.readlines()
 
     waypoint_dict = {}

@@ -1,30 +1,41 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>CDR</title>
-    <style>
-    </style>
-</head>
-<body>
-    <h1>CDR Tool</h1>
-    <form method="POST">
-      <div>  
-        <label for="departure">Departure:</label>
-        <input type="text" spellcheck="false" id="departure" name="departure">
-      </div>
-      <br>
-      <div>
-        <label for="arrival">Arrival:</label>
-        <input type="text" spellcheck="false" id="arrival" name="arrival">
-      </div>
-      <br>
-      <input type="submit" value="Submit">
-      </form>
-    {% if result %}
-      <h2>Result</h2>
+{% extends "base.html" %}
+{% block title %}CDR search{% endblock %}
+{% block content %}
+  <h1>CDR search</h1>
+  <form method="POST" class="fields">
+    <div><label for="departure">Departure</label>
+      <input type="text" id="departure" name="departure" value="{{ departure }}" spellcheck="false" required></div>
+    <div><label for="arrival">Arrival</label>
+      <input type="text" id="arrival" name="arrival" value="{{ arrival }}" spellcheck="false" required></div>
+    <button>Search</button>
+  </form>
+  {% if result %}
+    {% if routes | select | list %}<div id="map"></div>{% endif %}
+    <div class="result scroll"><table>
+      <tr><th class="number">Distance (nm)</th><th>CDR</th><th>Route</th></tr>
       {% for item in result %}
-        <p>{{ item.distance }} {{ item.cdr_id }} {{ item.route_string }}</p>
+        <tr{% if routes[loop.index0] %} data-route="{{ loop.index0 }}"{% endif %}>
+          <td class="number">{{ '{:,.2f}'.format(item.distance) if item.distance is number else '—' }}</td>
+          <td class="code">{% if routes[loop.index0] %}<button type="button">{{ item.cdr_id }}</button>{% else %}{{ item.cdr_id }}{% endif %}</td>
+          <td><span class="code">{{ item.route_string }}</span>
+            {% if item.distance is string %}<div class="error">{{ item.distance }}</div>{% endif %}</td>
+        </tr>
       {% endfor %}
-    {% endif %}
-</body>
-</html>
+    </table></div>
+    <script>
+      const routes = {{ routes | tojson }};
+      const rows = document.querySelectorAll('tr[data-route]');
+      if (rows.length) {
+        const show = createRouteMap('map', '{{ url_for('static', filename='world.json') }}');
+        const select = row => {
+          rows.forEach(other => other.classList.toggle('shown', other === row));
+          show(routes[row.dataset.route]);
+        };
+        rows.forEach(row => row.addEventListener('click', () => select(row)));
+        select(rows[0]);
+      }
+    </script>
+  {% elif result is not none %}
+    <p class="result">No CDRs found from {{ departure }} to {{ arrival }}.</p>
+  {% endif %}
+{% endblock %}

@@ -1,4 +1,5 @@
 from aeroroute import aeroroute_input
+from paths import ROUTES_FOLDER
 
 # This file parses the FAA's coded departure routes
 # codedswap_db.csv file must be in routes directory
@@ -44,7 +45,7 @@ class CDR:
 
 def cdr_dict_maker():
 
-    cdr_file = open("data/routes/codedswap_db.csv")
+    cdr_file = open(ROUTES_FOLDER / "codedswap_db.csv")
 
     cdr_dict = {}
 
