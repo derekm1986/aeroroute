@@ -26,3 +26,4 @@ class RouteResult:
     distance: float | None = None  # nautical miles
     route: list[RouteItem] | None = None
     error: str | None = None
+    cycle: str | None = None  # AIRAC cycle of the nav data, None if it is unknown

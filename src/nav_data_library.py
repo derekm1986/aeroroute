@@ -2,6 +2,7 @@ from parsers import airports_parser
 from parsers import navaids_parser
 from parsers import waypoints_parser
 from parsers import ats_parser
+from parsers import cycle_parser
 import logging
 import nav_objects
 
@@ -43,7 +44,20 @@ class NavDataLibrary(object):
         logging.info("Combining everything into one single dictionary")
         self._combined_dict = self.combined_dict_creator()
 
+        self._cycle = self.load_cycle()
+
         logging.info("NAV data loading complete")
+
+    def load_cycle(self) -> cycle_parser.Cycle | None:
+        """
+        reads which AIRAC cycle the nav data is from, routes still work without it
+        :return: Cycle, or None if the file is missing or can't be read
+        """
+        try:
+            return cycle_parser.cycle_maker()
+        except (OSError, KeyError, ValueError):
+            logging.exception("Unable to read the AIRAC cycle")
+            return None
 
     def points_in_space_dict_combiner(self):
         """
@@ -146,6 +160,10 @@ class NavDataLibrary(object):
             else:
                 combined_dict_new[key] = nav_objects.NavDictEntry(key, airways=val)
         return combined_dict_new
+
+    @property
+    def cycle(self):
+        return self._cycle
 
     @property
     def airports(self):

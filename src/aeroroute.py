@@ -60,25 +60,37 @@ def compute_route(route_string: str, nav_data=NAV_DATA) -> RouteResult:
     :return: RouteResult with the distance and the route that was used, or the error
     """
     try:
-        input_list = route_string.upper().split()
-
-        if len(input_list) < 2:
-            return RouteResult(ok=False, error="A route needs at least two items.")
-
-        route = settle_route(input_list, nav_data)
-
-        if isinstance(route, str):  # settle_route returned an error message
-            return RouteResult(ok=False, error=route)
-
-        distance = round(utils.distance_summer(route), 2)
-
-        if math.isnan(distance):
-            return RouteResult(ok=False, error="Unable to compute the distance.")
-
-        return RouteResult(ok=True, distance=distance, route=[describe_element(item) for item in route])
+        result = distance_and_route(route_string, nav_data)
     except Exception:
         logging.exception("Unexpected problem with route: " + str(route_string))
-        return RouteResult(ok=False, error="Unexpected problem, see the log.")
+        result = RouteResult(ok=False, error="Unexpected problem, see the log.")
+
+    if nav_data.cycle is not None:
+        result.cycle = nav_data.cycle.identifier
+
+    return result
+
+
+def distance_and_route(route_string: str, nav_data) -> RouteResult:
+    """
+    does the work for compute_route, without the cycle and without catching unexpected problems
+    """
+    input_list = route_string.upper().split()
+
+    if len(input_list) < 2:
+        return RouteResult(ok=False, error="A route needs at least two items.")
+
+    route = settle_route(input_list, nav_data)
+
+    if isinstance(route, str):  # settle_route returned an error message
+        return RouteResult(ok=False, error=route)
+
+    distance = round(utils.distance_summer(route), 2)
+
+    if math.isnan(distance):
+        return RouteResult(ok=False, error="Unable to compute the distance.")
+
+    return RouteResult(ok=True, distance=distance, route=[describe_element(item) for item in route])
 
 
 def describe_element(item) -> RouteItem:

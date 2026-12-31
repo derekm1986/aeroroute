@@ -12,12 +12,14 @@ import io
 import logging
 import os
 import sys
+from datetime import date
 from unittest import mock
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
 
 import nav_data_library  # type: ignore
 import nav_objects  # type: ignore
+from parsers.cycle_parser import Cycle  # type: ignore
 from vincenty import vincenty_indirect  # type: ignore
 
 # importing aeroroute loads the real AIRAC files and overwrites aeroroute.log, so block both
@@ -71,6 +73,7 @@ def ambiguous(ambiguous_class, first, second):
 
 class FakeNavLibrary:
     def __init__(self):
+        self.cycle = Cycle('9901', '1', date(2000, 1, 1), date(2999, 12, 31))
         entry = nav_objects.NavDictEntry
         entries = [entry(name, airports=nav_objects.Airport(name, coordinates(name))) for name in ('KAAA', 'KBBB')]
         entries += [entry(name, points_in_space=point(name)) for name in ('ALPHA', 'BRAVO', 'CHARL', 'DELTA', 'SOUTH')]

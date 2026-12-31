@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest import mock
 
-from tests.nav_fixtures import FakeNavLibrary, aeroroute, path_length, quietly
+from tests.nav_fixtures import FakeNavLibrary, aeroroute, nav_data_library, path_length, quietly
 
 
 class ComputeRouteTests(unittest.TestCase):
@@ -48,6 +48,22 @@ class ComputeRouteTests(unittest.TestCase):
         with mock.patch.object(aeroroute.utils, 'list_parser', side_effect=RuntimeError('boom')):
             self.assert_error(self.compute('KAAA KBBB'), 'Unexpected problem, see the log.')
         self.assert_error(self.compute(None), 'Unexpected problem, see the log.')
+
+    def test_every_answer_has_the_cycle(self):
+        for cycle, expected in ((FakeNavLibrary().cycle, '9901'), (None, None)):
+            nav_data = FakeNavLibrary()
+            nav_data.cycle = cycle
+            for route in ('ALPHA CHARL', 'ALPHA NOPE', 'ALPHA', '', None):  # None is an unexpected problem
+                with self.subTest(cycle=cycle, route=route):
+                    self.assertEqual(aeroroute.compute_route(route, nav_data).cycle, expected)
+
+    def test_missing_or_damaged_cycle_file_is_unknown(self):
+        load_cycle = nav_data_library.NavDataLibrary.load_cycle
+        with mock.patch('builtins.open', side_effect=FileNotFoundError):
+            self.assertIsNone(load_cycle(None))
+        for contents in ('not json', '{}', '{"cycle": "2612", "revision": "1", "validityPeriod": "soon"}'):
+            with self.subTest(contents=contents), mock.patch('builtins.open', mock.mock_open(read_data=contents)):
+                self.assertIsNone(load_cycle(None))
 
     def test_nothing_is_printed(self):
         # nobody reads the console when this runs in the background
