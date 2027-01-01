@@ -52,11 +52,8 @@ def coordinates(name):
     return nav_objects.Coordinates(*POSITIONS[name])
 
 
-def point(name, airways=()):
-    new_point = nav_objects.PointInSpace(name.split()[0], coordinates(name), 'waypoint')
-    for airway_name in airways:
-        new_point.add_available_airway(airway_name)
-    return new_point
+def point(name):
+    return nav_objects.PointInSpace(name.split()[0], coordinates(name), 'waypoint')
 
 
 def airway(identifier, *names):
@@ -87,15 +84,15 @@ class FakeNavLibrary:
             # same point name in two places
             entry('DUP', points_in_space=ambiguous(nav_objects.AmbiguousPoint, point('DUP far'), point('DUP near'))),
             entry('TWIN', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
-                                                    point('TWIN near'), point('TWIN on J2', ['J2']))),
+                                                    point('TWIN near'), point('TWIN on J2'))),
             # two nav aids listed at the same spot, both on J3, like the NDB and DME at EHM
             entry('PAIR', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
-                                                    point('PAIR', ['J3']), point('PAIR', ['J3']))),
+                                                    point('PAIR'), point('PAIR'))),
             entry('J3', airways=airway('J3', 'ALPHA', 'PAIR', 'DELTA')),
             # same point name and same airway name, in two different parts of the world
             entry('SPLIT', points_in_space=ambiguous(nav_objects.AmbiguousPoint,
-                                                     point('SPLIT far', ['W1', 'L1', 'L2']),
-                                                     point('SPLIT near', ['W1', 'L1']))),
+                                                     point('SPLIT far'),
+                                                     point('SPLIT near'))),
             entry('W1', airways=ambiguous(nav_objects.AmbiguousAirway,
                                           airway('W1', 'SPLIT far', 'SOUTH'),
                                           airway('W1', 'SPLIT near', 'CHARL'))),

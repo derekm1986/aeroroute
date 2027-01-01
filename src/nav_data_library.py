@@ -37,10 +37,6 @@ class NavDataLibrary(object):
         self._points_in_space_dict = self.points_in_space_dict_combiner()
         logging.info("NAVAID and waypoint dictionaries combined")  # dictionary combination was successful
         
-        logging.info("Adding airway references to combined dictionary")
-        self.airway_matcher()
-        logging.info("Airway references added to combined dictionary")  # reference matching was successful
-
         logging.info("Combining everything into one single dictionary")
         self._combined_dict = self.combined_dict_creator()
 
@@ -94,50 +90,6 @@ class NavDataLibrary(object):
                 points_in_space_dict[key] = val
 
         return points_in_space_dict
-
-    def airway_matcher(self) -> None:
-        """
-        adds airway references into the points_in_space_dict
-        :return: None
-        """
-        for airway_names in self._airway_dict.values():
-            if isinstance(airway_names, nav_objects.AmbiguousAirway):  # we have encountered an AmbiguousAirway
-                for airway in airway_names.possibilities:
-                    for waypoint in airway.waypoints:
-                        if waypoint.identifier in self._points_in_space_dict:
-                            if isinstance(self._points_in_space_dict[waypoint.identifier], nav_objects.AmbiguousPoint):
-                                # trying to match with an AmbiguousElement in the points_in_space_dict, need a loop
-                                for point in self._points_in_space_dict[waypoint.identifier].possibilities:
-                                    if point.coordinates == waypoint.coordinates:
-                                        if airway.identifier not in point.available_airways:
-                                            point.add_available_airway(airway.identifier)
-                            else:
-                                # trying to match with a single item
-                                if self._points_in_space_dict[waypoint.identifier].coordinates == \
-                                        waypoint.coordinates:
-                                    # need to check if it's there first!
-                                    if airway.identifier not in \
-                                            self._points_in_space_dict[waypoint.identifier].available_airways:
-                                        self._points_in_space_dict[waypoint.identifier].add_available_airway(
-                                            airway.identifier)
-            else:  # we have encountered an Airway by itself
-                for waypoint in airway_names.waypoints:
-                    if waypoint.identifier in self._points_in_space_dict:
-                        if isinstance(self._points_in_space_dict[waypoint.identifier], nav_objects.AmbiguousPoint):
-                            # trying to match with an AmbiguousElement in the points_in_space_dict, need a loop
-                            for point in self._points_in_space_dict[waypoint.identifier].possibilities:
-                                if point.coordinates == waypoint.coordinates:
-                                    if airway_names.identifier not in point.available_airways:
-                                        point.add_available_airway(airway_names.identifier)
-                        else:
-                            # trying to match with a single item
-                            if self._points_in_space_dict[waypoint.identifier].coordinates == \
-                                    waypoint.coordinates:
-                                # need to check if it's there first!
-                                if airway_names.identifier not in \
-                                        self._points_in_space_dict[waypoint.identifier].available_airways:
-                                    self._points_in_space_dict[waypoint.identifier].add_available_airway(
-                                        airway_names.identifier)
 
     def combined_dict_creator(self):
         """

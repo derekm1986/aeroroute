@@ -269,17 +269,6 @@ def multiple_types_resolver(input_route: nav_objects.Route) -> nav_objects.Route
     return input_route
 
 
-def multiple_type_checker(input_route: nav_objects.Route) -> bool:
-    """
-    checks for multiple types in a Route object
-    :param input_route: Route object
-    :return: True if multiple types found, False if not
-    """
-    for item in input_route.elements:
-        if not item.single_entry:
-            return True
-    return False
-
 def multiples_cleanup(input_route: nav_objects.Route) -> nav_objects.Route:
     """
     cleans up multiple types in a Route object

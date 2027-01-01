@@ -24,20 +24,11 @@ class PointInSpace(Location):
     def __init__(self, identifier, coordinates, type_element, element_name=None):
         super().__init__(identifier, coordinates, type_element)
         self._element_name = element_name
-        self._available_airways = []  # should I make this a set instead?
-        self._on_airway = None
 
     @property
     def element_name(self):
         return self._element_name
     
-    @property
-    def available_airways(self):
-        return self._available_airways
-    
-    def add_available_airway(self, airway) -> None:
-        self._available_airways.append(airway)
-
     def __str__(self):
         return_string = f"{self._identifier} *** {self._type_element}"
 
@@ -92,10 +83,6 @@ class AmbiguousPoint:  # rename to PointDictEntry?
         else:
             self._possibilities.append(possibility)
         
-    @property
-    def num_possibilities(self) -> int:
-        return len(self._possibilities)
-
     @property
     def identifier(self) -> str:
         return self._identifier
@@ -153,7 +140,6 @@ class Route:
 
     def __init__(self):
         self._elements = []
-        self._resolved = False
 
     def add_element(self, element) -> None:
         # put smarts here to protect from:
@@ -199,32 +185,12 @@ class Route:
                 return True
         return False
     
-    @property
-    def contains_nav_dict_entry(self) -> bool:
-        for element in self._elements:
-            if isinstance(element, NavDictEntry):
-                return True
-        return False
-    
-    def get_possibility(self, position: int, possibility_number: int) -> PointInSpace:
-        # must be AmbiguousPoint at position
-        return self._elements[position].get_possibility(possibility_number)
-    
     def replace_element(self, position: int, new_element) -> None:
         self._elements[position] = new_element
 
     def deambiguate(self, position: int, possibility_number: int) -> None:
         # must be AmbiguousPoint at position
         self._elements[position] = self._elements[position].get_possibility(possibility_number)
-
-    def delete_element_from_list(self, position: int, index: int) -> None:
-        """
-        Deletes an item from a list at the specified position in self._elements.
-        :param position: Position of the list in self._elements.
-        :param index: Index of the item to delete from the list.
-        :return: None
-        """
-        del self._elements[position][index]
 
     @property
     def elements(self):
@@ -247,9 +213,6 @@ class Airway:
         self._identifier = identifier
         self._waypoints = []
 
-    def add_waypoint(self, waypoint) -> None:
-        self._waypoints.append(waypoint)
-
     def set_waypoints(self, waypoints) -> None:
         self._waypoints = waypoints
 
@@ -260,9 +223,6 @@ class Airway:
     @property
     def waypoints(self):
         return self._waypoints
-
-    def get_waypoint(self, waypoint: int):
-        return self._waypoints[waypoint]
 
     def get_segment(self, beginning, end):
         return AirwayInRoute(self._identifier, self._waypoints[beginning:end])
@@ -294,15 +254,8 @@ class AmbiguousAirway:
         # should this be .extend instead of append in case I get passed a list?
 
     @property
-    def num_possibilities(self) -> int:
-        return len(self._possibilities)
-
-    @property
     def identifier(self) -> str:
         return self._identifier
-
-    def get_possibility(self, possibility_number: int):
-        return self._possibilities[possibility_number]
 
     @property
     def possibilities(self):
@@ -411,9 +364,6 @@ class NavDictEntry:
     @property
     def airways(self):
         return self._airways
-
-    def add_airports(self, airport) -> None:
-        self._airports = airport
 
     def add_points_in_space(self, point_in_space) -> None:
         self._points_in_space = point_in_space
