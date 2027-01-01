@@ -11,8 +11,8 @@ import route_splicer  # type: ignore
 from parsers import cdr_parser  # type: ignore
 
 
-def with_cdrs(function, routes, min_distance=0):
-    """calls function with these routes as the only CDRs, the fake airports are only 230 nm apart"""
+def with_cdrs(function, routes):
+    """calls function with these routes as the only CDRs"""
     nav_data = FakeNavLibrary()
     cdrs = {cdr_id: cdr_parser.CDR(cdr_id, route.split()[0], route.split()[-1], route)
             for cdr_id, route in routes.items()}
@@ -20,13 +20,13 @@ def with_cdrs(function, routes, min_distance=0):
             mock.patch.object(cdr_handler, 'cdr_dict_maker', return_value=cdrs), \
             mock.patch.object(cdr_parser, 'aeroroute_input', lambda text: aeroroute.aeroroute_input(text, nav_data)), \
             mock.patch.object(route_map, 'compute_route', lambda text: aeroroute.compute_route(text, nav_data)), \
-            mock.patch.object(route_splicer, 'compute_route', lambda text: aeroroute.compute_route(text, nav_data)), \
-            mock.patch.object(route_splicer, 'MIN_SPLICE_DISTANCE', min_distance):
+            mock.patch.object(route_splicer, 'compute_route', lambda text: aeroroute.compute_route(text, nav_data)):
         return quietly(function)
 
 
-def splice(**routes):
-    return with_cdrs(lambda: route_splicer.splice_routes('KAAA', 'KBBB'), routes)
+def splice(min_from_departure=0, min_from_arrival=0, **routes):
+    """the fake airports are only 230 nm apart, so there is no minimum distance unless a test asks for one"""
+    return with_cdrs(lambda: route_splicer.splice_routes('KAAA', 'KBBB', min_from_departure, min_from_arrival), routes)
 
 
 def route_strings(**routes):
@@ -96,27 +96,22 @@ class SpliceTests(unittest.TestCase):
 
     def test_airports_need_all_four_letters(self):
         routes = {'ONE': 'KAAA ALPHA BRAVO MIX', 'TWO': 'MIX ALPHA BRAVO CHARL KBBB'}
-        self.assertEqual(with_cdrs(lambda: route_splicer.splice_routes('AAA', 'BBB'), routes), [])
+        self.assertEqual(with_cdrs(lambda: route_splicer.splice_routes('AAA', 'BBB', 0, 0), routes), [])
 
 
-    def test_splices_are_not_close_to_the_airports(self):
+    def test_minimum_distance_from_each_airport(self):
         # ALPHA is 46 nm from KAAA, BRAVO is 110 nm from KAAA and 149 nm from KBBB
         routes = {'ONE': 'KAAA ALPHA BRAVO MIX', 'TWO': 'MIX ALPHA BRAVO CHARL KBBB'}
-        joins = {distance: [route.join_point for route in
-                            with_cdrs(lambda: route_splicer.splice_routes('KAAA', 'KBBB'), routes, distance)]
-                 for distance in (40, 100, 120)}
-        self.assertEqual(joins, {40: ['ALPHA'], 100: ['BRAVO'], 120: []})
-
-    def test_splices_are_not_close_to_the_arrival_airport(self):
-        # DELTA is 46 nm from KBBB, CHARL is 92 nm from KBBB
-        routes = {'ONE': 'KAAA CHARL DELTA MIX', 'TWO': 'MIX CHARL DELTA KBBB', 'THREE': 'MIX SOUTH DELTA KBBB'}
-        for distance, joins in ((60, ['CHARL']), (100, [])):
-            with self.subTest(distance=distance):
-                new_routes = with_cdrs(lambda: route_splicer.splice_routes('KAAA', 'KBBB'), routes, distance)
+        cases = {(40, 0): ['ALPHA'], (100, 0): ['BRAVO'], (120, 0): [], (100, 140): ['BRAVO'], (100, 160): []}
+        for (from_departure, from_arrival), joins in cases.items():
+            with self.subTest(from_departure=from_departure, from_arrival=from_arrival):
+                new_routes = splice(from_departure, from_arrival, **routes)
                 self.assertEqual([route.join_point for route in new_routes], joins)
 
-    def test_the_limit_is_250_nautical_miles(self):
-        self.assertEqual(route_splicer.MIN_SPLICE_DISTANCE, 250)
+    def test_the_default_is_250_nautical_miles(self):
+        self.assertEqual(route_splicer.DEFAULT_MIN_DISTANCE, 250)
+        routes = {'ONE': 'KAAA ALPHA BRAVO MIX', 'TWO': 'MIX ALPHA BRAVO CHARL KBBB'}
+        self.assertEqual(with_cdrs(lambda: route_splicer.splice_routes('KAAA', 'KBBB'), routes), [])
 
 
 class SplicerPageTests(unittest.TestCase):
@@ -124,18 +119,19 @@ class SplicerPageTests(unittest.TestCase):
 
     def search(self, departure='KAAA', arrival='KBBB', routes=ROUTES, **filters):
         return with_cdrs(lambda: flask_app.app.test_client().post(
-            '/routesplicer', data={'departure': departure, 'arrival': arrival, **filters}).text, routes)
+            '/routesplicer', data={'departure': departure, 'arrival': arrival,
+                                   'min_from_departure': 100, 'min_from_arrival': 100, **filters}).text, routes)
 
     def test_new_routes_are_shown_with_a_map(self):
         page = self.search('kaaa ', 'kbbb')
         for text in ('Spliced routes<span class="count"> (1)</span>', 'KAAA ALPHA BRAVO CHARL KBBB',
-                     'ONE<br>TWO<br>at ALPHA', '<div id="map">', 'There are no CDRs from KAAA to KBBB.'):
+                     'ONE<br>TWO<br>at BRAVO', '<div id="map">', 'There are no CDRs from KAAA to KBBB.'):
             self.assertIn(text, page)
 
     def test_existing_cdrs_are_shown_too(self):
         page = self.search(routes={**self.ROUTES, 'DIRECT': 'KAAA DELTA KBBB', 'BAD': 'KAAA NOPE KBBB'})
         self.assertIn('CDRs from KAAA to KBBB<span class="count"> (2)</span>', page)
-        positions = [page.index(text) for text in ('>DIRECT<', 'NOPE not found.', '>BAD<', 'Spliced routes', 'at ALPHA')]
+        positions = [page.index(text) for text in ('>DIRECT<', 'NOPE not found.', '>BAD<', 'Spliced routes', 'at BRAVO')]
         self.assertEqual(positions, sorted(positions))
         self.assertIn('data-route="0"', page)
         self.assertNotIn('data-route="1"', page)  # BAD has no map
@@ -158,6 +154,29 @@ class SplicerPageTests(unittest.TestCase):
         page = self.search(contains='bravo', does_not_contain='j1 delta')
         self.assertIn('name="contains" value="BRAVO"', page)
         self.assertIn('name="does_not_contain" value="J1 DELTA"', page)
+
+    def test_minimum_distances_are_250_by_default_and_can_be_changed(self):
+        boxes = 'name="min_from_departure" value="{}"', 'name="min_from_arrival" value="{}"'
+        page = flask_app.app.test_client().get('/routesplicer').text
+        for box in boxes:
+            self.assertIn(box.format(250), page)
+        page = self.search(min_from_departure='100', min_from_arrival='140')
+        self.assertIn('at BRAVO', page)
+        self.assertIn(boxes[0].format(100), page)
+        self.assertIn(boxes[1].format(140), page)
+        self.assertNotIn('at BRAVO', self.search(min_from_departure='140', min_from_arrival='100'))
+
+    def test_button_resets_the_minimum_distances_to_250(self):
+        page = self.search(min_from_departure='100', min_from_arrival='140')
+        self.assertIn('id="reset-distances">Reset to 250</button>', page)
+        self.assertIn('.value = 250;', page)
+
+    def test_minimum_distances_cannot_be_below_100(self):
+        page = self.search(min_from_departure='0', min_from_arrival='99')
+        self.assertIn('name="min_from_departure" value="100" min="100"', page)
+        self.assertIn('name="min_from_arrival" value="100" min="100"', page)
+        self.assertIn('at BRAVO', page)
+        self.assertNotIn('at ALPHA', page)  # 46 nm from KAAA
 
     def test_nothing_to_show_has_a_message(self):
         page = self.search('kbbb', 'kaaa')

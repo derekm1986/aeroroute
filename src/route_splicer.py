@@ -9,7 +9,8 @@ from parsers.cdr_parser import cdr_dict_maker
 from route_map import add_distances, route_points
 from vincenty import vincenty_indirect
 
-MIN_SPLICE_DISTANCE = 250  # nautical miles, CDRs are not spliced closer than this to the departure or arrival airport
+DEFAULT_MIN_DISTANCE = 250  # nautical miles, CDRs are not spliced closer than this to the departure or arrival airport
+LOWEST_MIN_DISTANCE = 100  # nautical miles, the web page does not accept less than this
 
 
 @dataclass
@@ -62,9 +63,12 @@ def compute(route_string: str) -> ComputedRoute | None:
     )
 
 
-def splice_routes(departure: str, arrival: str) -> list[SplicedRoute]:
+def splice_routes(departure: str, arrival: str, min_from_departure: float = DEFAULT_MIN_DISTANCE,
+                  min_from_arrival: float = DEFAULT_MIN_DISTANCE) -> list[SplicedRoute]:
     """
     makes every new route from departure to arrival that two CDRs can be spliced into, shortest first
+    :param min_from_departure: CDRs are not spliced closer than this to the departure airport, in nautical miles
+    :param min_from_arrival: the same for the arrival airport
     """
     leaving, arriving = {}, {}
     for cdr_id, cdr in cdr_dict_maker().items():
@@ -79,7 +83,7 @@ def splice_routes(departure: str, arrival: str) -> list[SplicedRoute]:
 
     kept = [leaving[cdr_id] for cdr_id in leaving if cdr_id in arriving]  # CDRs that already go all the way
     spliced = []
-    for path, options in find_splices(leaving, arriving).items():
+    for path, options in find_splices(leaving, arriving, min_from_departure, min_from_arrival).items():
         # there can be many ways to write the same path, use the shortest one that is computed as that path
         for names, first_id, second_id, join_point in sorted(options, key=lambda option: len(option[0])):
             route = compute(' '.join(names))
@@ -100,7 +104,7 @@ def splice_routes(departure: str, arrival: str) -> list[SplicedRoute]:
     return new_routes
 
 
-def find_splices(leaving: dict, arriving: dict) -> dict[tuple, list]:
+def find_splices(leaving: dict, arriving: dict, min_from_departure: float, min_from_arrival: float) -> dict[tuple, list]:
     """
     finds where a leaving and an arriving route go through the same two points, one right after the other
     :return: the options for every spliced path, as (names, first CDR, second CDR, name of the point where they join)
@@ -122,7 +126,8 @@ def find_splices(leaving: dict, arriving: dict) -> dict[tuple, list]:
                     continue
                 for step in (0, 1):  # they can join at either of the two points
                     point = first.path[position + step]
-                    if all(distance_between(point, airport) >= MIN_SPLICE_DISTANCE for airport in (path[0], path[-1])):
+                    if (distance_between(point, path[0]) >= min_from_departure and
+                            distance_between(point, path[-1]) >= min_from_arrival):
                         splices.setdefault(path, []).extend(
                             (names, first_id, second_id, point[0])
                             for names in written_routes(first, position + step, second, second_position + step))

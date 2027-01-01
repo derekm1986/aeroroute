@@ -2,7 +2,7 @@ from flask import Flask, render_template, request
 from aeroroute import aeroroute_input
 from cdr_handler import cdr_finder_dep_arr
 from route_map import map_points
-from route_splicer import splice_routes
+from route_splicer import DEFAULT_MIN_DISTANCE, LOWEST_MIN_DISTANCE, splice_routes
 
 app = Flask(__name__)
 
@@ -44,6 +44,7 @@ def routesplicer():
     arrival = str()
     contains = str()
     does_not_contain = str()
+    min_from_departure = min_from_arrival = DEFAULT_MIN_DISTANCE
     cdrs = []
     routes = []
 
@@ -52,13 +53,19 @@ def routesplicer():
         arrival = request.form.get('arrival').upper().strip()
         contains = request.form.get('contains', '').upper()
         does_not_contain = request.form.get('does_not_contain', '').upper()
+        min_from_departure = request.form.get('min_from_departure', DEFAULT_MIN_DISTANCE, type=int)
+        min_from_arrival = request.form.get('min_from_arrival', DEFAULT_MIN_DISTANCE, type=int)
+        min_from_departure = max(min_from_departure, LOWEST_MIN_DISTANCE)
+        min_from_arrival = max(min_from_arrival, LOWEST_MIN_DISTANCE)
         cdrs = [item for item in cdr_finder_dep_arr(departure, arrival)
                 if item.dep_airport == departure and item.arr_airport == arrival]
-        result = splice_routes(departure, arrival)
+        result = splice_routes(departure, arrival, min_from_departure, min_from_arrival)
         routes = [map_points(item.route_string) for item in cdrs] + [item.points for item in result]
 
     return render_template('routesplicer.html', departure=departure, arrival=arrival, contains=contains,
-                           does_not_contain=does_not_contain, cdrs=cdrs, result=result, routes=routes)
+                           does_not_contain=does_not_contain, min_from_departure=min_from_departure,
+                           min_from_arrival=min_from_arrival, lowest_min_distance=LOWEST_MIN_DISTANCE,
+                           default_min_distance=DEFAULT_MIN_DISTANCE, cdrs=cdrs, result=result, routes=routes)
 
 if __name__ == '__main__':
     app.run(debug=False)
