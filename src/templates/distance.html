@@ -9,7 +9,7 @@
   </form>
   {% if result is number %}
     <p class="distance">{{ '{:,.2f}'.format(result) }} nm</p>
-    {% if points %}<div id="map"></div>
+    {% if points %}{% include 'route_view.html' %}
     <script>createRouteMap('map', '{{ url_for('static', filename='world.json') }}')({{ points | tojson }});</script>{% endif %}
   {% elif result is string %}
     <p class="result error">{{ result }}</p>

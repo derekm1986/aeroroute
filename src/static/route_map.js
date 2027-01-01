@@ -96,6 +96,7 @@ function createRouteMap(element, worldUrl) {
   map.on('zoomend', () => placeLabels(map, markers, leaders));
 
   return function show(points) {
+    showDetails(points);
     markers = [];
     layer.clearLayers();
     const places = unwrap(points.map(point => [point.latitude, point.longitude]));
@@ -116,4 +117,17 @@ function createRouteMap(element, worldUrl) {
     markers = drawn.sort((a, b) => a.rank - b.rank).map(item => item.marker);
     placeLabels(map, markers, leaders);
   };
+}
+
+// shows the route of the first table row on the map, and of any other row that is clicked
+function showSelectedRow(routes, worldUrl) {
+  const rows = document.querySelectorAll('tr[data-route]');
+  if (!rows.length) return;
+  const show = createRouteMap('map', worldUrl);
+  const select = row => {
+    rows.forEach(other => other.classList.toggle('shown', other === row));
+    show(routes[row.dataset.route]);
+  };
+  rows.forEach(row => row.addEventListener('click', () => select(row)));
+  select(rows[0]);
 }

@@ -10,7 +10,7 @@
     <button>Search</button>
   </form>
   {% if result %}
-    {% if routes | select | list %}<div id="map"></div>{% endif %}
+    {% if routes | select | list %}{% include 'route_view.html' %}{% endif %}
     <div class="result scroll"><table>
       <tr><th class="number">Distance (nm)</th><th>CDR</th><th>Route</th></tr>
       {% for item in result %}
@@ -22,19 +22,7 @@
         </tr>
       {% endfor %}
     </table></div>
-    <script>
-      const routes = {{ routes | tojson }};
-      const rows = document.querySelectorAll('tr[data-route]');
-      if (rows.length) {
-        const show = createRouteMap('map', '{{ url_for('static', filename='world.json') }}');
-        const select = row => {
-          rows.forEach(other => other.classList.toggle('shown', other === row));
-          show(routes[row.dataset.route]);
-        };
-        rows.forEach(row => row.addEventListener('click', () => select(row)));
-        select(rows[0]);
-      }
-    </script>
+    <script>showSelectedRow({{ routes | tojson }}, '{{ url_for('static', filename='world.json') }}');</script>
   {% elif result is not none %}
     <p class="result">No CDRs found from {{ departure }} to {{ arrival }}.</p>
   {% endif %}

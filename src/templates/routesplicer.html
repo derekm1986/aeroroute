@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Route splicer{% endblock %}
+{% block content %}
+  <h1>Route splicer</h1>
+  <form method="POST" class="fields">
+    <div><label for="departure">Departure</label>
+      <input type="text" id="departure" name="departure" value="{{ departure }}" spellcheck="false" minlength="4" maxlength="4" required></div>
+    <div><label for="arrival">Arrival</label>
+      <input type="text" id="arrival" name="arrival" value="{{ arrival }}" spellcheck="false" minlength="4" maxlength="4" required></div>
+    <div><label for="contains">Contains</label>
+      <input type="text" class="names" id="contains" name="contains" value="{{ contains }}" spellcheck="false" autocomplete="off"></div>
+    <div><label for="does_not_contain">Does not contain</label>
+      <input type="text" class="names" id="does_not_contain" name="does_not_contain" value="{{ does_not_contain }}" spellcheck="false" autocomplete="off"></div>
+    <button>Splice CDRs</button>
+  </form>
+  {% if result is not none %}
+    {% if routes | select | list %}{% include 'route_view.html' %}{% endif %}
+    <p class="result" id="no-matches" hidden>No routes match what must and cannot be in them.</p>
+
+    {% if cdrs %}
+      <section class="routes">
+        <h2>CDRs from {{ departure }} to {{ arrival }}<span class="count"> ({{ cdrs | length }})</span></h2>
+        <div class="scroll"><table>
+          <tr><th class="number">Distance (nm)</th><th>Route</th><th>CDR</th></tr>
+          {% for item in cdrs %}
+            <tr class="route"{% if routes[loop.index0] %} data-route="{{ loop.index0 }}"{% endif %}>
+              <td class="number">{% if routes[loop.index0] %}<button type="button">{{ '{:,.2f}'.format(item.distance) }}</button>{% else %}—{% endif %}</td>
+              <td><span class="code route-string">{{ item.route_string }}</span>
+                {% if item.distance is string %}<div class="error">{{ item.distance }}</div>{% endif %}</td>
+              <td class="code">{{ item.cdr_id }}</td>
+            </tr>
+          {% endfor %}
+        </table></div>
+      </section>
+    {% else %}
+      <p class="result">There are no CDRs from {{ departure }} to {{ arrival }}.</p>
+    {% endif %}
+
+    {% if result %}
+      <section class="routes">
+        <h2>Spliced routes<span class="count"> ({{ result | length }})</span></h2>
+        <div class="scroll"><table>
+          <tr><th class="number">Distance (nm)</th><th>Route</th><th>Spliced from</th></tr>
+          {% for item in result %}
+            <tr class="route" data-route="{{ cdrs | length + loop.index0 }}">
+              <td class="number"><button type="button">{{ '{:,.2f}'.format(item.distance) }}</button></td>
+              <td class="code route-string">{{ item.route_string }}</td>
+              <td class="code">{{ item.first_cdr }}<br>{{ item.second_cdr }}<br>at {{ item.join_point }}</td>
+            </tr>
+          {% endfor %}
+        </table></div>
+      </section>
+    {% else %}
+      <p class="result">No CDRs can be spliced from {{ departure }} to {{ arrival }}.</p>
+    {% endif %}
+
+    <script>
+      const routes = {{ routes | tojson }};
+      showSelectedRow(routes, '{{ url_for('static', filename='world.json') }}');
+      filterRoutes(routes);
+    </script>
+  {% endif %}
+{% endblock %}
